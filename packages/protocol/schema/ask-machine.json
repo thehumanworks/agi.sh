@@ -1,0 +1,36 @@
+{
+  "states": [
+    "open",
+    "answered",
+    "expired",
+    "cancelled"
+  ],
+  "initial": "open",
+  "final": [
+    "answered",
+    "expired",
+    "cancelled"
+  ],
+  "operations": [
+    "answer",
+    "expire",
+    "cancel"
+  ],
+  "transitions": [
+    {
+      "from": "open",
+      "operation": "answer",
+      "to": "answered"
+    },
+    {
+      "from": "open",
+      "operation": "expire",
+      "to": "expired"
+    },
+    {
+      "from": "open",
+      "operation": "cancel",
+      "to": "cancelled"
+    }
+  ]
+}

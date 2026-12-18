@@ -27,7 +27,7 @@
     description = "Typecheck every package";
     text = ''
       ensure_deps
-      pnpm -r exec tsc --noEmit
+      pnpm -r --if-present run typecheck
     '';
   };
 
@@ -36,6 +36,38 @@
     text = ''
       ensure_deps
       pnpm -r --if-present run test
+    '';
+  };
+
+  prop = self: {
+    description = "Run the property tests (hegel). PBT_PROFILE picks dev, ci or nightly";
+    text = ''
+      ensure_deps
+      pnpm -r --if-present run test:prop "$@"
+    '';
+  };
+
+  mutants = self: {
+    description = "Prove the properties can fail: each must catch a deliberately broken implementation";
+    text = ''
+      ensure_deps
+      pnpm -r --if-present run mutants
+    '';
+  };
+
+  generate = self: {
+    description = "Regenerate the files derived from the contracts (JSON Schema)";
+    text = ''
+      ensure_deps
+      node packages/protocol/scripts/generate.mjs
+    '';
+  };
+
+  generated = self: {
+    description = "Check that the generated files match the contracts they come from";
+    text = ''
+      ensure_deps
+      node packages/protocol/scripts/generate.mjs --check
     '';
   };
 
@@ -119,9 +151,29 @@
       expect_fail "a spec task with no Verify line" "spec: F1" ${self.rules}/bin/agi-rules
       restore
 
+      # The copy borrows the installed dependencies, so the gates that run code work in it.
+      ensure_deps_at() {
+        (cd "$1" && ensure_deps)
+      }
+      ensure_deps_at "$root"
+      for dir in . packages/core packages/protocol; do
+        ln -s "$root/$dir/node_modules" "$dir/node_modules"
+      done
+
+      sed -i.bak 's/titleMaxLength: 120,/titleMaxLength: 121,/' packages/protocol/src/limits.ts
+      rm -f packages/protocol/src/limits.ts.bak
+      expect_fail "a contract changed without regenerating" "tools.json is out of date" ${self.generated}/bin/agi-generated
+      restore
+
+      sed -i.bak 's/^test("PBT-1 I1 IDs sort by creation time"/test("PBT-999 IDs sort by creation time"/' packages/core/test/ids.prop.test.ts
+      rm -f packages/core/test/ids.prop.test.ts.bak
+      expect_fail "a property test naming a property the spec does not have" "PBT-999" ${self.rules}/bin/agi-rules
+      restore
+
       ${self.lint}/bin/agi-lint >/dev/null
       ${self.rules}/bin/agi-rules >/dev/null
-      echo "selftest: ok, both gates pass on the untouched copy"
+      ${self.generated}/bin/agi-generated >/dev/null
+      echo "selftest: ok, the gates pass on the untouched copy"
 
       # The git hooks, installed into the copy exactly as the dev shell installs them.
       git config user.email "selftest@example.invalid"
@@ -151,11 +203,12 @@
   };
 
   check = self: {
-    description = "Run every fast gate: versions, formatting, lint, structural rules, types";
+    description = "Run every fast gate: versions, formatting, lint, structural rules, generated files, types";
     text = ''
       ${self.versions}/bin/agi-versions
       ${self.lint}/bin/agi-lint
       ${self.rules}/bin/agi-rules
+      ${self.generated}/bin/agi-generated
       ${self.typecheck}/bin/agi-typecheck
     '';
   };
@@ -166,6 +219,8 @@
       ${self.check}/bin/agi-check
       ${self.selftest}/bin/agi-selftest
       ${self.test}/bin/agi-test
+      PBT_PROFILE=ci ${self.prop}/bin/agi-prop
+      ${self.mutants}/bin/agi-mutants
     '';
   };
 }

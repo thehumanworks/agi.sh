@@ -2,6 +2,11 @@ packages:
   - apps/*
   - packages/*
   - proofs/*
+
+# Dependencies allowed to run an install script. hegel loads its engine
+# through koffi, which picks its prebuilt native library at install time.
+allowBuilds:
+  koffi: true
 minimumReleaseAgeExclude:
   - '@typescript/typescript-aix-ppc64@7.1.2'
   - '@typescript/typescript-android-arm64@7.1.2'

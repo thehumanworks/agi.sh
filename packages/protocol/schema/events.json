@@ -1,0 +1,48 @@
+{
+  "ask.resolved": {
+    "description": "An ask was answered, expired or cancelled. Fetch the result with get_response.",
+    "argumentsSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "channel": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]{1,48}$"
+        },
+        "message_id": {
+          "type": "string",
+          "pattern": "^msg_[0123456789ABCDEFGHJKMNPQRSTVWXYZ]{26}$"
+        }
+      },
+      "additionalProperties": false
+    },
+    "payloadSchema": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "message_id": {
+          "type": "string",
+          "pattern": "^msg_[0123456789ABCDEFGHJKMNPQRSTVWXYZ]{26}$"
+        },
+        "channel": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]{1,48}$"
+        },
+        "outcome": {
+          "type": "string",
+          "enum": [
+            "answered",
+            "expired",
+            "cancelled"
+          ]
+        }
+      },
+      "required": [
+        "message_id",
+        "channel",
+        "outcome"
+      ],
+      "additionalProperties": false
+    }
+  }
+}
