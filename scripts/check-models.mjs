@@ -11,7 +11,7 @@
 //   3. Every invariant and property the model checks (TypeOK aside) is broken
 //      by at least one seeded mistake. A check that cannot fail proves nothing.
 import { spawn } from "node:child_process";
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -58,6 +58,10 @@ function configFor(text, bug, expected, kind) {
 }
 
 function tlc(model, configPath, label) {
+  // TLC unpacks its standard modules into Java's temporary directory. Runs
+  // that share one race on those files, so each run gets its own.
+  const javaTmp = join(scratch, `${label}.tmp`);
+  mkdirSync(javaTmp, { recursive: true });
   return new Promise((resolve) => {
     const child = spawn(
       "tlc",
@@ -70,7 +74,11 @@ function tlc(model, configPath, label) {
         configPath,
         `${model}.tla`,
       ],
-      { cwd: dir, stdio: ["ignore", "pipe", "pipe"] },
+      {
+        cwd: dir,
+        stdio: ["ignore", "pipe", "pipe"],
+        env: { ...process.env, JAVA_TOOL_OPTIONS: `-Djava.io.tmpdir=${javaTmp}` },
+      },
     );
     let output = "";
     child.stdout.on("data", (chunk) => {
