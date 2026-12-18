@@ -1,0 +1,18 @@
+id: workflow-actions-pinned
+language: yaml
+severity: error
+message: Pin an action to a full commit SHA, and put the version in a comment after it.
+note: |
+  A tag can be moved to different code after it was reviewed. A commit cannot.
+files:
+  - .github/workflows/*.yml
+  - .github/workflows/*.yaml
+rule:
+  kind: block_mapping_pair
+  has:
+    field: key
+    regex: ^uses$
+  not:
+    has:
+      field: value
+      regex: ^(\./|[^@\s]+@[0-9a-f]{40}$)

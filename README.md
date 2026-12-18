@@ -2,7 +2,7 @@
 
 Two-way notifications between AI agents and a person. An agent posts a notice or an ask to a channel, you answer on your iPhone, and subscribed agents are told through MCP Events that a response is ready to fetch.
 
-The build has not started yet. The spec and the task list are in [docs/spec.md](docs/spec.md).
+The spec and the task list are in [docs/spec.md](docs/spec.md). So far the repository holds the foundations: the contracts, the pure logic, the models and the gates.
 
 ## Development
 
@@ -16,7 +16,9 @@ task check      # run the fast gates
 
 Outside that shell every task also runs as `nix run .#<task>`, for example `nix run .#check`.
 
-Tool versions are pinned by `flake.lock`. Tasks are defined in `nix/tasks.nix`.
+Tool versions are pinned by `flake.lock`. Tasks are defined in `nix/tasks.nix`. `task ci` is exactly what CI runs.
+
+Rules are checks, not prose: each one lives in the repository and comes with a way to see it fail. `task selftest` breaks a copy of the repository once per gate and requires every gate to object.
 
 Entering `nix develop` installs the git hooks from `nix/hooks.nix`: formatting, lint, structural rules and a secret scan on each commit, then types, tests, property tests and the generated-file check before a push.
 

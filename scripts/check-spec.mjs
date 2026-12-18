@@ -1,8 +1,9 @@
 // Structural rules for docs/spec.md, so the task list cannot rot:
 // every task has its three parts, every dependency exists, the dependency
 // graph has no cycle, and every property, model and proof in the catalogues
-// is used by at least one task. Property tests may only name properties and
-// invariants the spec defines.
+// is used by at least one task. Property tests and models may only name
+// properties and invariants the spec defines, and the documents may only name
+// commands the flake defines.
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -154,10 +155,42 @@ for (const name of modelFiles.filter((file) => /\.(tla|cfg|json)$/.test(file))) 
   }
 }
 
+// Commands. A document may only name a task the flake defines. The task list
+// in section 8 is exempt, because a task there may name a command it adds.
+const defined = new Set(
+  [...readFileSync("nix/tasks.nix", "utf8").matchAll(/^ {2}([a-z][\w-]*) = self:/gm)].map(
+    (m) => m[1],
+  ),
+);
+const documents = [["docs/spec.md", start < 0 ? spec : spec.slice(0, start)]];
+for (const name of ["README.md", "AGENTS.md"]) {
+  try {
+    documents.push([name, readFileSync(name, "utf8")]);
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+  }
+}
+const commandPatterns = [
+  /`(?:[A-Z_]+=\S+ )*(?:nix develop -c )?task ([a-z][\w-]*)/g,
+  /^\s*(?:[A-Z_]+=\S+ )*(?:nix develop -c )?task ([a-z][\w-]*)/gm,
+  /nix run \.#([a-z][\w-]*)/g,
+];
+let commands = 0;
+for (const [name, text] of documents) {
+  for (const pattern of commandPatterns) {
+    for (const m of text.matchAll(pattern)) {
+      commands += 1;
+      if (!defined.has(m[1])) {
+        problems.push(`${name}: names the task "${m[1]}", which nix/tasks.nix does not define`);
+      }
+    }
+  }
+}
+
 if (problems.length > 0) {
   for (const problem of problems) console.error(`spec: ${problem}`);
   process.exit(1);
 }
 console.log(
-  `spec: ${tasks.size} tasks, ${invariants.length} invariants, ${propertyTests} property tests and ${modelled.size} models named after them, structure holds`,
+  `spec: ${tasks.size} tasks, ${invariants.length} invariants, ${propertyTests} property tests and ${modelled.size} models named after them, ${commands} commands that exist, structure holds`,
 );

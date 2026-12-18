@@ -98,16 +98,24 @@ IDs are prefixed and sortable by creation time: `msg_`, `rsp_`, `evt_`, `dev_`, 
 
 ### 4.2 Life of an ask
 
+An agent posts an ask, and it is open. Then exactly one thing happens to it: you answer it, its deadline passes (`expire`), or the agent withdraws it (`cancel`).
+
+<!-- generated:ask-states -->
+
 ```mermaid
 stateDiagram-v2
-    [*] --> open: agent posts
-    open --> answered: you answer
-    open --> expired: deadline passes
-    open --> cancelled: agent cancels
+    [*] --> open
+    open --> answered: answer
+    open --> expired: expire
+    open --> cancelled: cancel
     answered --> [*]
     expired --> [*]
     cancelled --> [*]
 ```
+
+<!-- /generated:ask-states -->
+
+The diagram is generated from the table the code executes, `packages/protocol/src/ask-machine.ts`, so it cannot disagree with it.
 
 A notice has no lifecycle. It is posted, pushed and listed.
 
@@ -225,18 +233,28 @@ The Worker signs a provider token with an Apple push key held as a Worker secret
 
 ### 4.9 Limits and targets
 
+<!-- generated:limits -->
+
 | Limit | Value |
 | --- | --- |
-| Channel name | `a-z`, `0-9`, `-`, up to 48 characters |
+| Channel name | Matches `^[a-z0-9-]{1,48}$` |
 | Title | 120 characters |
 | Body | 4,000 characters, shown as plain text |
-| Choice options | 2 to 10 |
+| Sender label | 80 characters |
+| Choice options | 2 to 10, each label up to 80 characters |
+| Button label | 24 characters |
 | Text answer | 2,000 characters |
 | Agent HTML (release 3) | 64 KiB, values 16 KiB |
 | Ask deadline | 24 hours by default, 7 days at most |
 | Posting rate | 60 messages a minute per owner |
 | Retention | 30 days |
-| Wait call | Holds 50 seconds by default; the upper bound is set after the phase P measurements |
+| Wait call | Holds 50 seconds by default and 600 at most. The upper bound is provisional until the phase P measurements |
+| List page | 50 messages by default, 100 at most |
+| Idempotency key | Matches `^[A-Za-z0-9_.:-]{8,128}$` |
+
+<!-- /generated:limits -->
+
+The table above is generated from `packages/protocol/src/limits.ts`, which every schema takes its bounds from.
 
 | Target | Value |
 | --- | --- |
@@ -267,67 +285,76 @@ apps/mobile        Expo iPhone app
 apps/site          Product webpage, built to static files the Worker serves
 packages/core      Pure logic: state machine, validation, cursors, limits, signing. No Workers imports.
 packages/protocol  Shared schemas and types for tools, API and events
-formal/tla         TLA+ models and their configurations
+formal/tla         TLA+ models, their configurations and their seeded mistakes
 formal/lean        Lean 4 project
+nix/               The project definition: tools, tasks and git hooks
+rules/             Structural rules (ast-grep) and their tests
+scripts/           The checks the tasks run
 plugins/codex      Codex plugin (release 2)
 proofs/            Throwaway code for phase P
 docs/              This spec, decision records, runbooks, proof evidence
 ```
 
-One pnpm workspace. Node 24.
+One pnpm workspace inside a Nix flake. The flake provides every tool and defines every command (5.2).
 
-### 5.2 Pinned versions
+### 5.2 Tools, versions and commands
 
-Three of the things we depend on are in beta: MCP Events in Claude Code, Expo SDK 59, and hegel. Every dependency is pinned to an exact version, and an upgrade is its own pull request.
+The Nix flake is the project definition. `flake.nix` and `nix/` provide every tool at a version pinned by `flake.lock`, and define every command as a task: `task <name>` inside `nix develop`, or `nix run .#<name>` from anywhere. `task` on its own lists them. Nothing else needs installing, and no command lives only in a document.
 
-| Dependency | Version today | Note |
+Packages from npm are pinned to exact versions by `pnpm-lock.yaml`. A structural rule rejects a version range in any `package.json`, and `task versions` fails when `package.json` or `.nvmrc` disagree with the flake's Node and pnpm.
+
+Three of the things we depend on are in beta: MCP Events in Claude Code, Expo SDK 59, and hegel. An upgrade of any dependency, or of `flake.lock`, is its own pull request.
+
+| Dependency | Pinned by | Note |
 | --- | --- | --- |
-| `@modelcontextprotocol/server` | 2.6.0 | Events extension is marked experimental |
-| MCP protocol revision | 2026-07-28 | Required for events |
-| `@hegeldev/hegel` | 0.6.7 | Beta, breaking changes possible |
-| Expo SDK | 59 beta (React Native 0.89) | Move to the stable 59 release when it ships |
-| `wrangler` | 4.176.0 | |
-| `@cloudflare/vitest-pool-workers` | 0.23.0 | |
-| Biome | 2.6.11 | |
-| lefthook | 2.3.3 | |
-| gitleaks | 8.30.1 | |
-| TLA+ tools | 1.8.0 | Jar pinned by checksum, runs on Java 21 |
-| Lean | 4.37.1 | Pinned in `lean-toolchain` |
+| Node, pnpm, Biome, ast-grep, gitleaks, the TLA+ tools, actionlint | `flake.lock` | |
+| `@hegeldev/hegel`, vitest, zod, TypeScript | `pnpm-lock.yaml` | hegel is beta, breaking changes possible |
+| `@modelcontextprotocol/server` | `pnpm-lock.yaml`, once S1 adds it. 2.6.0 when this was written | The events extension is marked experimental. MCP protocol revision 2026-07-28 is required for events |
+| `wrangler`, `@cloudflare/vitest-pool-workers` | `pnpm-lock.yaml`, once S1 adds them | |
+| Expo SDK | `pnpm-lock.yaml`, once P6 adds it. 59 beta (React Native 0.89) when this was written | Move to the stable 59 release when it ships |
+| Lean | The flake, once C6 adds it | |
 
-### 5.3 Lint, format and types
+### 5.3 Rules the environment enforces
 
-- **Biome** formats and lints TypeScript, JavaScript, JSON and CSS across the workspace from one configuration. Rules include no unused variables or imports and no explicit `any`.
-- **TypeScript** runs in strict mode with `noUncheckedIndexedAccess`. `tsc --noEmit` covers every package.
-- `pnpm check` runs Biome in CI mode and the typecheck. It must exit 0 with zero warnings.
-- A rule or type suppression needs a comment saying why, on the same line.
-- `packages/core` may not import from `cloudflare:*`, `agents` or the Worker. A dependency check in `pnpm check` enforces it.
-- Lean builds with warnings as errors. The Expo app also passes `expo-doctor`.
+A requirement that a machine can check is a check, not a sentence in this document. Each rule below lives in the repository, runs in `task ci`, and comes with a way to see it fail: a rule test, a mutant, a seeded mistake in a model, or a case in `task selftest`.
 
-### 5.4 Pre-commit hooks
+| Rule | Where it lives |
+| --- | --- |
+| Formatting and lint for TypeScript, JavaScript, JSON and CSS, with no unused variables or imports and no explicit `any` | `biome.json` |
+| Nix files are formatted, and workflows pass actionlint | `nix/tasks.nix` |
+| TypeScript is strict, with `noUncheckedIndexedAccess`, in every package | `tsconfig.base.json` |
+| `packages/core` and `packages/protocol` import no runtime, read no clock, use no ambient randomness and do no I/O | `rules/ast-grep/core-*.yml` |
+| A type or lint suppression carries its reason | `rules/ast-grep/ts-suppression-needs-reason*.yml` |
+| Dependencies are exact versions | `rules/ast-grep/exact-dependency-versions.yml` |
+| The apps never render raw HTML | `rules/ast-grep/no-raw-html.yml` |
+| A GitHub Action is pinned to a commit | `rules/ast-grep/workflow-actions-pinned.yml` |
+| A property test uses hegel and names the property or invariant it checks, and that name exists in this document | `rules/ast-grep/prop-test-*.yml`, `scripts/check-spec.mjs` |
+| A property can fail: some deliberately broken implementation makes it fail | `task mutants` |
+| A model invariant can fail: some seeded mistake breaks exactly that invariant | `task models` |
+| Generated files match the code they come from: JSON Schema, the TLA+ ask table, and the generated parts of this document | `task generated` |
+| This document keeps its structure: every task has its three parts, dependencies exist and form no cycle, every catalogue entry is used, every model in the catalogue exists, and every command named outside the task list exists | `scripts/check-spec.mjs` |
+| No secret is committed | gitleaks, in the commit hook and in `nix flake check` |
 
-lefthook installs itself on `pnpm install`.
+Every ast-grep rule must have a test file, or `task rules` fails. Rules for code that does not exist yet arrive with that code: `expo-doctor` with the app (M1), Lean building with warnings as errors (C6).
 
-| Hook | Runs | Budget |
-| --- | --- | --- |
-| pre-commit | Biome on staged files (format check and lint), gitleaks on the staged diff | Under 5 seconds |
-| pre-push | Typecheck, unit tests, property tests on the `dev` profile | Under 2 minutes |
+### 5.4 Git hooks
+
+Entering `nix develop` installs the hooks. They are defined in `nix/hooks.nix` and run the same tools, at the same versions, as CI.
+
+| Hook | Runs |
+| --- | --- |
+| pre-commit | On the staged files: Biome, nixfmt, the structural rules and their tests, actionlint, the spec check, gitleaks |
+| pre-push | Typecheck, unit tests, property tests on the `dev` profile, the generated-file check, and TLC when a model or the ask table changed |
 
 Hooks are a convenience, CI is the gate. Skipping a hook locally never lets a change merge.
 
 ### 5.5 CI
 
-Every pull request runs these jobs, all required for merge:
+One workflow, `.github/workflows/ci.yml`, runs on every pull request and on `main`. Its one job, `ci`, is required for merge and has two steps: `nix flake check`, which builds every task and runs the commit hooks over every file, and `nix run .#ci`, which runs every gate. The workflow has no logic of its own, so what passes locally passes there.
 
-| Job | What it runs |
-| --- | --- |
-| `check` | Biome in CI mode, typecheck, the import boundary check |
-| `test` | Unit tests, and integration tests inside the Workers runtime |
-| `property` | All hegel properties on the `ci` profile |
-| `formal-tla` | TLC on every model, plus the seeded-bug check |
-| `formal-lean` | Lean build, no `sorry`, axiom check |
-| `mobile` | App typecheck, component tests, `expo-doctor` |
-| `site` | Site build, browser tests, Lighthouse budget, link check |
-| `secrets` | gitleaks on the full diff |
+`task ci` runs `check` (versions, lint, structural rules, generated files, types), then `selftest`, `test`, `prop` on the `ci` profile, `mutants` and `models`.
+
+Gates join `task ci` together with the code they cover: integration tests inside the Workers runtime (S1), the app's typecheck, component tests and `expo-doctor` (M1), the site build, browser tests and Lighthouse budget (phase W), the Lean build (C6).
 
 A nightly run executes every property with 10,000 cases.
 
@@ -355,7 +382,7 @@ Rules:
 3. The store is tested against a simple in-memory model: the same random operations go to both and the visible results must match.
 4. Profiles: `dev` runs 200 cases per property, `ci` is derandomised so failures reproduce, `nightly` runs 10,000.
 5. A failure that hegel finds is shrunk and committed as an explicit example on that property, so it runs first forever after.
-6. A property must be able to fail. The pull request that adds one shows it failing against a deliberately broken implementation.
+6. A property must be able to fail. `task mutants` runs the properties against deliberately broken implementations and rejects a property that none of them makes fail.
 7. Async properties use `hegel.testAsync`. Time and randomness are injected, never read from the environment.
 
 Property catalogue:
@@ -365,7 +392,7 @@ Property catalogue:
 | PBT-1 | IDs are unique and sort by creation time | Plain | I1 |
 | PBT-2 | `validateResponse` accepts every response generated from a form and rejects every mutation that breaks it. Arbitrary JSON never makes it throw. | Plain | I3 |
 | PBT-3 | Any sequence of post, answer, cancel, expire and replayed operations keeps the ask state machine within I2, I3, I4 and I7 | Stateful | I2, I3, I4, I7 |
-| PBT-4 | The TypeScript transition function agrees with the table exported from the Lean model on every row | Conformance | I2 to I4 |
+| PBT-4 | The transition table in the Lean project equals `ask-machine.json`, the table generated from the code, on every row | Conformance | I2 to I4 |
 | PBT-5 | The SQLite store and the in-memory model give the same results for any operation sequence across two owners | Stateful, model-based | I1, I8 |
 | PBT-6 | Reading events from any cursor with any page size yields exactly the later events, once each, in order. Filters return exactly the matching events. | Plain | I5, I6 |
 | PBT-7 | Cursors round-trip. An arbitrary string decodes to a cursor or a typed error and never throws. | Plain | I6 |
@@ -392,7 +419,7 @@ Formal methods are used where a bug would break the core promise and where tests
 | TLA-2 | `EventDelivery` | The event log, a subscriber on a stream or on poll that disconnects, crashes and resumes from its saved cursor, a caller of `wait_for_response`, a server restart | Safety: I5, I6, I9. Liveness: every event eventually reaches a subscriber that keeps reconnecting, and every wait call returns. |
 | TLA-3 | `WebhookOutbox` (release 2) | Outbox, retries with backoff, a failing receiver, refresh, expiry, unsubscribe, access revoked, a restart | Safety: I10, and no retry after 410 or 413. Liveness: every event is eventually acknowledged or abandoned, never stuck. |
 
-Each model is written before the code it describes. Each has a documented model size, invariants named after the I-numbers, and a seeded-bug script: at least two deliberate mistakes that TLC must catch with a counterexample. A model that cannot fail proves nothing.
+Each model is written before the code it describes, states its checked size in its header, and names its invariants after the I-numbers. A model that cannot fail proves nothing, so each takes a constant `Bug`, and `<Model>.bugs.json` maps every seeded mistake to the one invariant it must break. `task models` requires the model to pass as configured, each mistake to break exactly its invariant, and every invariant to be broken by some mistake.
 
 **Lean 4, built in CI.** For pure functions where the claim is "for every input, of any length", which a bounded model check cannot give.
 
@@ -403,14 +430,14 @@ Each model is written before the code it describes. Each has a documented model 
 
 No `sorry`, and the axiom check must show none. Lean core and its standard library only, unless a proof truly needs more.
 
-**Keeping proofs tied to the code.** A proof about a model says nothing about the TypeScript unless the two agree. The Lean project exports its transition table as JSON, and PBT-4 checks the TypeScript function against every row. The TLA+ invariants and the hegel stateful tests assert the same numbered invariants, so a change to one forces a look at the other.
+**Keeping proofs tied to the code.** A proof about a model says nothing about the TypeScript unless the two agree. The ask state machine is defined once, as a table in `packages/protocol/src/ask-machine.ts`. The transition function executes that table. `task generate` writes it out as `formal/tla/AskTable.tla`, which the `AskLifecycle` model extends, and as `ask-machine.json` for the Lean project (PBT-4). `task generated` fails when either is out of date. The TLA+ invariants and the hegel stateful tests assert the same numbered invariants, so a change to one forces a look at the other.
 
 **Not formally verified:** the OAuth flows (delegated to Access), Apple's push service, the MCP SDK's internals, and the user interface.
 
 ### 5.9 Definition of done for a task
 
 - The task's own verification passes, and its output is pasted or linked in the pull request.
-- `pnpm check` and all CI jobs are green.
+- `task ci` exits 0 and the `ci` job is green.
 - New behaviour has tests at the right level from 5.6. New stateful logic has a hegel property.
 - No secret, token or personal data in the diff.
 - Docs touched by the change are updated in the same pull request.
@@ -451,7 +478,7 @@ Nothing about how the agent harnesses behave has been tested first-hand. Phase P
 
 ## 8. Tasks
 
-Each task is one pull request with one check that says whether it is done. **Verify** is a command that must exit 0, or something that can be observed and recorded. Scripts named in a Verify line are created by that task. "PBT-n passes" means `pnpm test:prop -t PBT-n` exits 0 on the `ci` profile.
+Each task is one pull request with one check that says whether it is done. **Verify** is a command that must exit 0, or something that can be observed and recorded. Scripts named in a Verify line are created by that task. "PBT-n passes" means `PBT_PROFILE=ci task prop -t PBT-n` exits 0 and `task mutants` shows a broken implementation that PBT-n catches.
 
 ```mermaid
 flowchart LR
@@ -475,33 +502,33 @@ P, C and W can run side by side once F is in. S and M wait for the proof review 
 
 **F1. Workspace scaffold**
 - Depends on: nothing
-- Do: pnpm workspace with the layout in 5.1. Node and pnpm pinned (`.nvmrc`, `packageManager`, `engines`). A shared strict `tsconfig.base.json`. Root scripts `check`, `test`, `test:prop`, `formal:tla`, `formal:lean`.
-- Verify: on a clean clone, `pnpm install --frozen-lockfile && pnpm -r exec tsc --noEmit` exits 0.
+- Do: pnpm workspace with the layout in 5.1, inside a Nix flake that provides Node and pnpm and defines the tasks (5.2). A shared strict `tsconfig.base.json`.
+- Verify: on a clean clone, `nix run .#check` exits 0 and `nix flake check` builds every task.
 
 **F2. Lint and format**
 - Depends on: F1
-- Do: Biome pinned, one `biome.json` with the rules in 5.3, scripts `pnpm lint`, `pnpm format`, `pnpm check`. The import boundary check for `packages/core`.
-- Verify: `pnpm check` exits 0. `scripts/verify-lint.sh` adds a file with an unused import and wrong formatting, asserts `pnpm check` fails, removes it, and exits 0.
+- Do: the rules in 5.3 that need no code to exist: `biome.json`, the ast-grep rules with a test each, the spec check. Tasks `format`, `lint`, `rules` and `check`.
+- Verify: `task check` exits 0. `task selftest` breaks a copy of the repository once per gate (an unused import with wrong formatting, a clock read in a pure package, a version range, a spec task with no Verify line) and requires each gate to object.
 
 **F3. Pre-commit hooks**
 - Depends on: F2
-- Do: lefthook with the hooks in 5.4, installed by `pnpm install`. gitleaks configured.
-- Verify: `scripts/verify-hooks.sh` runs in a throwaway clone and shows a badly formatted commit rejected, a commit containing a fake private key rejected, and a clean commit accepted. It exits 0.
+- Do: the hooks in 5.4, defined in the flake and installed on entering `nix develop`. gitleaks in the commit hook.
+- Verify: `task selftest` installs the hooks into a throwaway copy and shows a badly formatted commit rejected, a commit containing a fake private key rejected, and a clean commit accepted.
 
 **F4. Test runner and hegel**
 - Depends on: F1
-- Do: vitest for `packages/*`. `@hegeldev/hegel` pinned. A shared setup that registers the `dev`, `ci` and `nightly` profiles. One canary property in `packages/core`.
-- Verify: `pnpm test:prop` exits 0. `scripts/verify-hegel.sh` runs the canary against a seeded bug and asserts the run fails and prints a shrunk counterexample.
+- Do: vitest for `packages/*`. `@hegeldev/hegel` pinned. A shared setup that registers the `dev`, `ci` and `nightly` profiles. Tasks `prop` and `mutants`.
+- Verify: `task prop` exits 0. `task mutants` shows each broken implementation caught by the property that names it, and fails for a property that no mutant catches.
 
 **F5. Formal toolchain**
 - Depends on: F1
-- Do: `formal/tla` with the pinned TLA+ tools jar (checksum verified) and a runner. `formal/lean` as a Lean 4 project with a pinned toolchain. One trivial model and one trivial theorem to prove the wiring.
-- Verify: `pnpm formal:tla` and `pnpm formal:lean` exit 0. `formal/verify-toolchain.sh` breaks the sample invariant and asserts TLC fails, then adds a `sorry` and asserts the Lean check fails.
+- Do: the TLA+ tools from the flake, `formal/tla`, and the `models` task with the seeded-mistake rule in 5.8. Lean joins the flake with its first proof (C6).
+- Verify: `task models` exits 0. `task selftest` adds a wrong move to the code's ask table, regenerates, and requires TLC to reject the model.
 
 **F6. CI**
 - Depends on: F2, F3, F4, F5
-- Do: a GitHub Actions workflow with the jobs in 5.5 on every pull request, required checks on `main`, and the nightly property run.
-- Verify: a clean pull request is green. A throwaway pull request with a failing property is red on `property`. `gh api repos/thehumanworks/agi.sh/branches/main/protection` lists the required checks.
+- Do: the workflow in 5.5 on every pull request and on `main`, the `ci` job required on `main`, and the nightly property run.
+- Verify: a clean pull request is green. A throwaway pull request with a failing property is red. `gh api repos/thehumanworks/agi.sh/branches/main/protection` lists `ci` as a required check.
 
 **F7. Secrets handling**
 - Depends on: F1
@@ -579,7 +606,7 @@ All of this is pure code in `packages/core` and `packages/protocol`, runnable un
 **C4. TLA+ model of the ask lifecycle**
 - Depends on: F5
 - Do: TLA-1 as described in 5.8.
-- Verify: `pnpm formal:tla AskLifecycle` reports no violation of I2, I3, I4, I7 or the liveness property. `formal/tla/mutants.sh AskLifecycle` shows each seeded bug producing a counterexample.
+- Verify: `task models AskLifecycle` reports no violation of I2, I3, I4, I7 or the liveness property, and shows each seeded mistake breaking its invariant.
 
 **C5. Ask state machine**
 - Depends on: C2, C3, C4
@@ -588,8 +615,8 @@ All of this is pure code in `packages/core` and `packages/protocol`, runnable un
 
 **C6. Lean proof of the ask kernel**
 - Depends on: C5
-- Do: LEAN-1, and an export of the transition table as JSON.
-- Verify: `pnpm formal:lean` builds with warnings as errors, finds no `sorry`, and the axiom check is clean. PBT-4 passes against the exported table.
+- Do: Lean 4 added to the flake, with a task that builds `formal/lean`. LEAN-1, over the transition table in the generated `ask-machine.json`.
+- Verify: the Lean task builds with warnings as errors, finds no `sorry`, and the axiom check is clean. PBT-4 passes.
 
 **C7. Storage**
 - Depends on: C5
@@ -604,12 +631,12 @@ All of this is pure code in `packages/core` and `packages/protocol`, runnable un
 **C9. Lean proof of paging**
 - Depends on: C8
 - Do: LEAN-2.
-- Verify: `pnpm formal:lean` is clean as in C6.
+- Verify: the Lean task is clean as in C6.
 
 **C10. TLA+ model of delivery and waiting**
 - Depends on: F5
 - Do: TLA-2 as described in 5.8.
-- Verify: `pnpm formal:tla EventDelivery` reports no violation of I5, I6, I9 or the liveness properties. The seeded-bug script catches each mistake, including the lost wake-up.
+- Verify: `task models EventDelivery` reports no violation of I5, I6, I9 or the liveness properties, and shows each seeded mistake breaking its invariant, the lost wake-up among them.
 
 **C11. Limits and rate limiter**
 - Depends on: C1
@@ -641,12 +668,12 @@ All of this is pure code in `packages/core` and `packages/protocol`, runnable un
 **S4. Tools for posting**
 - Depends on: S3, C5, C11
 - Do: `post_notice`, `post_ask`, `cancel_ask` on `/mcp`, with idempotency keys and channels created on first post.
-- Verify: `pnpm e2e:mcp post` against a local Worker: the tools are listed with their schemas, two posts with one key return one ID, a cancelled ask reports `cancelled`.
+- Verify: `task e2e-mcp post` against a local Worker: the tools are listed with their schemas, two posts with one key return one ID, a cancelled ask reports `cancelled`.
 
 **S5. Tools for reading**
 - Depends on: S4
 - Do: `get_response`, `list_messages`, `list_channels`.
-- Verify: `pnpm e2e:mcp read`: an answered ask returns its stored value, and paging returns every message once.
+- Verify: `task e2e-mcp read`: an answered ask returns its stored value, and paging returns every message once.
 
 **S6. Phone API: reads**
 - Depends on: S3
@@ -666,7 +693,7 @@ All of this is pure code in `packages/core` and `packages/protocol`, runnable un
 **S9. Events**
 - Depends on: S5, S7, S8, C10
 - Do: `ask.resolved` served by poll and by stream from the event log, with the `channel` and `message_id` arguments, heartbeats and cursor resume.
-- Verify: `pnpm e2e:events --env staging`: the event reaches an open stream within 2 seconds of the answer (95th percentile of 20); a reconnect with an old cursor replays what was missed, once and in order; a subscription filtered to another channel receives nothing.
+- Verify: `task e2e-events --env staging`: the event reaches an open stream within 2 seconds of the answer (95th percentile of 20); a reconnect with an old cursor replays what was missed, once and in order; a subscription filtered to another channel receives nothing.
 
 **S10. Wait fallback**
 - Depends on: S5, S7, C10
@@ -781,8 +808,8 @@ All of this is pure code in `packages/core` and `packages/protocol`, runnable un
 
 **A1. Scripted full loop**
 - Depends on: S9, S10, S12
-- Do: `pnpm e2e:loop`: a scripted MCP client posts an ask, a scripted phone answers through the API, the client receives `ask.resolved` on its stream, fetches by ID and compares. A second mode turns events off and uses the wait call.
-- Verify: `pnpm e2e:loop --env staging` passes both modes 20 times out of 20.
+- Do: `task e2e-loop`: a scripted MCP client posts an ask, a scripted phone answers through the API, the client receives `ask.resolved` on its stream, fetches by ID and compares. A second mode turns events off and uses the wait call.
+- Verify: `task e2e-loop --env staging` passes both modes 20 times out of 20.
 
 **A2. Claude Code acceptance** (Needs you)
 - Depends on: A1, M9
@@ -801,13 +828,13 @@ All of this is pure code in `packages/core` and `packages/protocol`, runnable un
 
 **A5. Security checks**
 - Depends on: A1
-- Do: `docs/security.md` with a table of threats. `pnpm e2e:security` covering: no access without sign-in, a second identity refused, no cross-owner read, oversize input refused, a repeated answer refused, `workers.dev` closed.
-- Verify: `pnpm e2e:security --env staging` exits 0, and every threat row links to its test.
+- Do: `docs/security.md` with a table of threats. `task e2e-security` covering: no access without sign-in, a second identity refused, no cross-owner read, oversize input refused, a repeated answer refused, `workers.dev` closed.
+- Verify: `task e2e-security --env staging` exits 0, and every threat row links to its test.
 
 **A6. Release 1**
 - Depends on: A2 to A5, W5
 - Do: update the support matrix and the page from the proofs. Tag `v1.0.0`. Deploy to production.
-- Verify: `pnpm e2e:loop --env production` passes, the product page is live, and the rollback runbook has been rehearsed.
+- Verify: `task e2e-loop --env production` passes, the product page is live, and the rollback runbook has been rehearsed.
 
 ### Phase X: Codex events (release 2)
 
@@ -819,7 +846,7 @@ All of this is pure code in `packages/core` and `packages/protocol`, runnable un
 **X2. TLA+ model of the webhook outbox**
 - Depends on: X1
 - Do: TLA-3 as described in 5.8.
-- Verify: `pnpm formal:tla WebhookOutbox` reports no violation, and the seeded-bug script catches each mistake.
+- Verify: `task models WebhookOutbox` reports no violation, and shows each seeded mistake breaking its invariant.
 
 **X3. Webhook subscriptions**
 - Depends on: X2
@@ -844,7 +871,7 @@ All of this is pure code in `packages/core` and `packages/protocol`, runnable un
 **X7. Codex dialect**
 - Depends on: X3
 - Do: advertise events and accept requests in the shapes OpenAI documents, and send no gap or terminated messages to that client.
-- Verify: `pnpm e2e:codex-dialect` replays the request and response examples from OpenAI's documentation as fixtures and passes.
+- Verify: `task e2e-codex-dialect` replays the request and response examples from OpenAI's documentation as fixtures and passes.
 
 **X8. Plugin**
 - Depends on: X6, X7
@@ -902,20 +929,20 @@ All of this is pure code in `packages/core` and `packages/protocol`, runnable un
 | A looping agent floods the phone | Rate limit, channel mute, collapse IDs |
 | Text written by others steering an agent through an event | Event payloads carry identifiers only |
 | Agent HTML on the phone | Its own release, threat model and hostile fixtures (phase H) |
-| The formal models drift from the code | PBT-4 ties Lean to TypeScript, and shared invariant numbers tie TLA+ to the stateful tests |
+| The formal models drift from the code | The ask table is defined once in the code and generated into the TLA+ model and the Lean project, and `task generated` fails on drift. Shared invariant numbers tie the other models to the stateful tests |
 
 ## 10. Open questions
 
 1. Is the name Notify, or something else? It appears in the app, the page and the bundle ID.
 2. Should Codex move into the first release (see assumption 1)?
-3. Will this repository be public? The product page would link to it.
-4. Which login method do you use for the owner's address: one-time PIN, Google or the OIDC provider? P2 needs it.
+3. Which login method do you use for the owner's address: one-time PIN, Google or the OIDC provider? P2 needs it.
 
 Answered on 18 December 2026:
 
 - You have a paid Apple Developer membership.
 - Expo's cloud build is fine for producing the IPA.
 - The owner is the email address you use with Zero Trust.
+- The repository is public on GitHub, so the product page can link to it and nothing private may be committed.
 
 ## Sources
 
