@@ -45,7 +45,7 @@ Agents that cannot receive events make one call, `wait_for_response`, that stays
 
 Correct any of these and only the task order changes, not the design.
 
-- **Assumption 1. Codex is release 2.** You accepted decision 5 under its original title, "local terminal agents first, cloud agents second". I read that as: Claude Code and Pi ship first, Codex events follow. If you meant Codex in the first release, phase X moves in front of phase A.
+- **Assumption 1. Codex is release 2.** You accepted decision 5 under its original title, "local terminal agents first, cloud agents second". I read that as: Claude Code and Pi ship first, Codex events follow. If you meant Codex in the first release, phase X moves in front of phase A. Signed webhook delivery itself is in release 1 (decided 18 December 2026), so release 2 is only the Codex layer on top of it.
 - **Assumption 2. Agent-written HTML is release 3.** It is the riskiest surface (someone else's markup on your phone), so it gets its own threat model and release. It is independent of Codex and the two can swap.
 - **Assumption 3. "Notify" follows the ntfy idea** of channels you post to, with answers added. This was never confirmed.
 - **Assumption 4. Sign-in uses Cloudflare Access managed OAuth** on the service itself: Access is the OAuth server, clients register dynamically, and the Worker receives a signed identity assertion. Its documentation says it accepts private URL schemes for native apps, so the iPhone app uses the same flow. If a proof in phase P fails, the fallback is our own OAuth server in the Worker (`@cloudflare/workers-oauth-provider`) with Access as its identity provider.
@@ -59,8 +59,8 @@ Correct any of these and only the task order changes, not the design.
 
 | Release | Contains | Phases |
 | --- | --- | --- |
-| 1 | Channels, notices, asks with ready-made forms, the iPhone app with push, stored responses, events over stream and poll for Claude Code and Pi, the wait fallback, the product webpage | F, P, C, S, M, W, A |
-| 2 | Codex cloud tasks: plugin, webhook subscriptions, signed delivery | X |
+| 1 | Channels, notices, asks with ready-made forms, the iPhone app with push, stored responses, events over stream and poll for Claude Code and Pi, events by signed webhook for any HTTPS receiver, the wait fallback, the product webpage | F, P, C, S, M, W, A |
+| 2 | Codex cloud tasks: the Codex dialect and the plugin, on top of release 1's webhook delivery | X |
 | 3 | Agent-written HTML forms in a sandbox | H |
 
 ### In scope for v1
@@ -68,6 +68,7 @@ Correct any of these and only the task order changes, not the design.
 - One owner (you), any number of channels, any number of connected agents.
 - Agent interface over MCP (Streamable HTTP). Phone interface over a small HTTPS API.
 - Sign-in through Cloudflare Zero Trust for agents and for the phone app.
+- Signed webhook delivery of `ask.resolved` to an HTTPS receiver that subscribes, with retries from a durable outbox.
 - A public product webpage at `https://agi.thehuman.sh/`.
 
 ### Out of scope for v1
@@ -134,7 +135,7 @@ These are the promises the system makes. Tests, models and proofs refer to them 
 | I7 | Repeating a write with the same idempotency key has the effect of doing it once and returns the same result. |
 | I8 | No read or write crosses owners. |
 | I9 | `wait_for_response` never misses an answer: if the ask is resolved before the call returns, the call returns that result, not `open`. |
-| I10 | Release 2. A webhook delivery is attempted only for an active, unexpired subscription whose owner still has access. Every attempt for one event carries the same event ID. Attempts are bounded. |
+| I10 | A webhook delivery is attempted only for an active, unexpired subscription whose owner still has access. Every attempt for one event carries the same event ID. Attempts are bounded. |
 | I11 | Release 3. Agent-written HTML cannot make network requests, navigate, or read anything outside its own document. Its only output is one values object. |
 
 ### 4.4 Architecture
@@ -144,7 +145,8 @@ flowchart LR
     subgraph Agents
       CC[Claude Code]
       PI[Pi]
-      CX[Codex cloud task]
+      CX[Codex cloud task, release 2]
+      WH[Webhook receiver]
     end
     subgraph Cloudflare
       AC[Access: sign-in and OAuth]
@@ -163,12 +165,13 @@ flowchart LR
     W --> SITE
     DO -- push --> APNS
     APNS --> APP
-    DO -. signed webhook, release 2 .-> CX
+    DO -. signed webhook .-> WH
+    WH -.- CX
 ```
 
 - **Worker.** One Worker serves the public product page at `/`, the MCP endpoint at `/mcp` and the phone API at `/api/v1/*`. Its `workers.dev` address and preview URLs are switched off so nothing bypasses Access.
 - **Access.** One Access application with managed OAuth protects `/mcp` and `/api/*`. Its policy allows only the owner. The Worker also verifies the identity assertion on every request.
-- **Inbox Durable Object.** One per owner, backed by SQLite. It is the single source of truth, serialises writes, and uses alarms for expiry, push retries, retention and (release 2) webhook retries.
+- **Inbox Durable Object.** One per owner, backed by SQLite. It is the single source of truth, serialises writes, and uses alarms for expiry, push retries, retention and webhook retries.
 - **Events.** The official MCP TypeScript SDK and its events extension serve `ask.resolved`. The event type reads from the stored event log, so any Worker instance can serve any subscriber, and a subscriber that reconnects resumes from its cursor. Long streams will be cut by the platform from time to time; correctness rests on cursor resume, not on a connection staying up.
 - **Core logic.** State machine, validation, cursors, limits and payload building live in a package with no Workers imports. This is what the property tests and the formal models target, and it runs under Node as well as in the Worker.
 
@@ -199,7 +202,7 @@ The one event type:
 name        ask.resolved
 arguments   { channel?: string, message_id?: string }   no arguments means all your channels
 payload     { message_id, channel, outcome: "answered" | "expired" | "cancelled" }
-delivery    poll and push in release 1, webhook added in release 2
+delivery    poll, push and signed webhook
 replay      yes, the cursor is a position in the owner's event log
 ```
 
@@ -270,7 +273,7 @@ The table above is generated from `packages/protocol/src/limits.ts`, which every
 - Event payloads carry identifiers only.
 - Logs never contain message bodies, answers, tokens or push keys.
 - Secrets live in Doppler and in Worker secrets, never in the repository.
-- Webhook destinations (release 2) must be HTTPS, public, verified by a signed challenge, and are never followed through redirects.
+- Webhook destinations must be HTTPS, public, verified by a signed challenge, and are never followed through redirects.
 - Agent HTML (release 3) follows I11.
 
 ## 5. Engineering requirements
@@ -399,9 +402,9 @@ Property catalogue:
 | PBT-10 | Any mutated or re-signed identity assertion is rejected | Plain | I8 |
 | PBT-11 | For any interleaving of answer, wait and timeout, the wait call's result satisfies I9 | Async | I9 |
 | PBT-12 | For any pattern of network failures while answering from the app, at most one response is stored and the app ends showing the stored one | Stateful | I3, I7 |
-| PBT-13 | Release 2. A subscription ID is deterministic and unaffected by argument key order. Subscribe is an upsert. Unsubscribe is idempotent. | Stateful | I10 |
-| PBT-14 | Release 2. Sign then verify succeeds and agrees with the `standardwebhooks` library. Any change to ID, timestamp or body fails. | Differential | I10 |
-| PBT-15 | Release 2. For any failure pattern: attempts stay within the maximum, delays never shrink, the event ID is constant, and nothing is sent after a 410, a 413, an unsubscribe or expiry. | Stateful | I10 |
+| PBT-13 | A subscription ID is deterministic and unaffected by argument key order. Subscribe is an upsert. Unsubscribe is idempotent. | Stateful | I10 |
+| PBT-14 | Sign then verify succeeds and agrees with the `standardwebhooks` library. Any change to ID, timestamp or body fails. | Differential | I10 |
+| PBT-15 | For any failure pattern: attempts stay within the maximum, delays never shrink, the event ID is constant, and nothing is sent after a 410, a 413, an unsubscribe or expiry. | Stateful | I10 |
 | PBT-16 | Release 3. The fixed prelude with the content policy is always a prefix of the wrapped document and agent bytes appear once, after it. Values are accepted exactly when they match the declared fields and size. | Plain | I11 |
 
 ### 5.8 Formal verification
@@ -414,7 +417,7 @@ Formal methods are used where a bug would break the core promise and where tests
 | --- | --- | --- | --- |
 | TLA-1 | `AskLifecycle` | Two answer submissions (two devices, or a retry), an agent cancel, the expiry alarm, a crash between steps | Safety: I2, I3, I4, I7. Liveness: an answer sent while the ask is open is eventually stored or refused with the final state. |
 | TLA-2 | `EventDelivery` | The event log, a subscriber on a stream or on poll that disconnects, crashes and resumes from its saved cursor, a caller of `wait_for_response`, a server restart | Safety: I5, I6, I9. Liveness: every event eventually reaches a subscriber that keeps reconnecting, and every wait call returns. |
-| TLA-3 | `WebhookOutbox` (release 2) | Outbox, retries with backoff, a failing receiver, refresh, expiry, unsubscribe, access revoked, a restart | Safety: I10, and no retry after 410 or 413. Liveness: every event is eventually acknowledged or abandoned, never stuck. |
+| TLA-3 | `WebhookOutbox` | Outbox, retries with backoff, a failing receiver, refresh, expiry, unsubscribe, access revoked, a restart | Safety: I10, and no retry after 410 or 413. Liveness: every event is eventually acknowledged or abandoned, never stuck. |
 
 Each model is written before the code it describes, states its checked size in its header, and names its invariants after the I-numbers. A model that cannot fail proves nothing, so each takes a constant `Bug`, and `<Model>.bugs.json` maps every seeded mistake to the one invariant it must break. `task models` requires the model to pass as configured, each mistake to break exactly its invariant, and every invariant to be broken by some mistake.
 
@@ -462,7 +465,7 @@ Nothing about how the agent harnesses behave has been tested first-hand. Phase P
 | 5 | The owner's email address for sign-in | P2 | Given. Kept out of this repository. |
 | 6 | Claude Code v2.1.345 or later on a paid plan, and Pi with `pi-mcp-events` | P4, P5, A2, A3 | Needed at P4 |
 | 7 | About ten minutes at each task marked **Needs you** | P, S12, M, A | As they come up |
-| 8 | Release 2 only: a ChatGPT workspace with cloud tasks where you can add a plugin | X1, X9 | Needed at X1 |
+| 8 | Release 2 only: a ChatGPT workspace with cloud tasks where you can add a plugin | X1, X4 | Needed at X1 |
 
 ## 8. Tasks
 
@@ -626,6 +629,11 @@ All of this is pure code in `packages/core` and `packages/protocol`, runnable un
 - Do: a pure function from a message to the push payload and headers: collapse ID equal to the message ID, a category per form kind, safe truncation.
 - Verify: PBT-9 passes.
 
+**C11. TLA+ model of the webhook outbox**
+- Depends on: F5
+- Do: TLA-3 as described in 5.8.
+- Verify: `task models WebhookOutbox` reports no violation, and shows each seeded mistake breaking its invariant.
+
 ### Phase S: service on Cloudflare
 
 **S1. Worker skeleton**
@@ -708,6 +716,26 @@ All of this is pure code in `packages/core` and `packages/protocol`, runnable un
 - Do: staging at `agi-staging.thehuman.sh` and production at `agi.thehuman.sh`. Staging deploys on merge to `main`, production on manual approval. A smoke test after each deploy. A rollback runbook.
 - Verify: a workflow run is green, `/healthz` on each host reports the deployed commit, and a rollback has been rehearsed on staging and noted in the runbook.
 
+**S17. Webhook subscriptions**
+- Depends on: S9, C11
+- Do: `events/subscribe` and `events/unsubscribe`, stored durably with owner, address, event name, canonical arguments, secret and expiry. A deterministic ID. Refresh and secret rotation.
+- Verify: PBT-13 passes. An integration test shows subscriptions surviving a restart.
+
+**S18. Callback verification and destination rules**
+- Depends on: S17
+- Do: HTTPS only, public addresses only, no redirects, a signed challenge before activation compared in constant time, the documented error on failure.
+- Verify: integration tests against a fake receiver: a wrong echo, a timeout, a redirect, plain HTTP and a private address are each refused with the documented error.
+
+**S19. Signed delivery**
+- Depends on: S17
+- Do: Standard Webhooks headers and signature, the subscription ID header, one event per request, bodies of at most 256 KiB.
+- Verify: PBT-14 passes. A receiver using the reference library verifies a real delivery.
+
+**S20. Outbox and retries**
+- Depends on: S18, S19
+- Do: a durable outbox driven by alarms. Five attempts with waits of 5 seconds, 30 seconds, 2 minutes and 5 minutes. The same event ID, a new timestamp and signature each time. Stop on 410 and 413, after expiry and after unsubscribe. Access re-checked at delivery.
+- Verify: PBT-15 passes. Against a flaky receiver every event is acknowledged once, with at most five attempts and none after unsubscribe.
+
 ### Phase M: iPhone app
 
 **M1. App shell** (Needs you)
@@ -785,9 +813,9 @@ All of this is pure code in `packages/core` and `packages/protocol`, runnable un
 ### Phase A: acceptance and release 1
 
 **A1. Scripted full loop**
-- Depends on: S9, S10, S12
-- Do: `task e2e-loop`: a scripted MCP client posts an ask, a scripted phone answers through the API, the client receives `ask.resolved` on its stream, fetches by ID and compares. A second mode turns events off and uses the wait call.
-- Verify: `task e2e-loop --env staging` passes both modes 20 times out of 20.
+- Depends on: S9, S10, S12, S20
+- Do: `task e2e-loop`: a scripted MCP client posts an ask, a scripted phone answers through the API, the client receives `ask.resolved` on its stream, fetches by ID and compares. A second mode turns events off and uses the wait call. A third subscribes a scripted HTTPS receiver by webhook and verifies the signature with the reference library.
+- Verify: `task e2e-loop --env staging` passes all three modes 20 times out of 20.
 
 **A2. Claude Code acceptance** (Needs you)
 - Depends on: A1, M9
@@ -818,46 +846,21 @@ All of this is pure code in `packages/core` and `packages/protocol`, runnable un
 
 **X1. Codex proof** (Needs you)
 - Depends on: P3. Can be run early as cheap insurance; release 1 does not wait for it.
-- Do: package the toy server as a plugin, have a cloud task subscribe, deliver a signed webhook.
+- Do: package the toy server as a plugin, have a cloud task subscribe, deliver a signed webhook by hand.
 - Verify: the server log shows the subscribe, the callback verification and a delivery acknowledged with a 2xx. The task transcript shows it reacted, 3 times out of 3. Differences from the final events specification are written down. If it fails for reasons on OpenAI's side, release 2 stops here and that is recorded.
 
-**X2. TLA+ model of the webhook outbox**
-- Depends on: X1
-- Do: TLA-3 as described in 5.8.
-- Verify: `task models WebhookOutbox` reports no violation, and shows each seeded mistake breaking its invariant.
-
-**X3. Webhook subscriptions**
-- Depends on: X2
-- Do: `events/subscribe` and `events/unsubscribe`, stored durably with owner, address, event name, canonical arguments, secret and expiry. A deterministic ID. Refresh and secret rotation.
-- Verify: PBT-13 passes. An integration test shows subscriptions surviving a restart.
-
-**X4. Callback verification and destination rules**
-- Depends on: X3
-- Do: HTTPS only, public addresses only, no redirects, a signed challenge before activation compared in constant time, the documented error on failure.
-- Verify: integration tests against a fake receiver: a wrong echo, a timeout, a redirect, plain HTTP and a private address are each refused with the documented error.
-
-**X5. Signed delivery**
-- Depends on: X3
-- Do: Standard Webhooks headers and signature, the subscription ID header, one event per request, bodies of at most 256 KiB.
-- Verify: PBT-14 passes. A receiver using the reference library verifies a real delivery.
-
-**X6. Outbox and retries**
-- Depends on: X4, X5
-- Do: a durable outbox driven by alarms. Five attempts with waits of 5 seconds, 30 seconds, 2 minutes and 5 minutes. The same event ID, a new timestamp and signature each time. Stop on 410 and 413, after expiry and after unsubscribe. Access re-checked at delivery.
-- Verify: PBT-15 passes. Against a flaky receiver every event is acknowledged once, with at most five attempts and none after unsubscribe.
-
-**X7. Codex dialect**
-- Depends on: X3
+**X2. Codex dialect**
+- Depends on: X1, S17
 - Do: advertise events and accept requests in the shapes OpenAI documents, and send no gap or terminated messages to that client.
 - Verify: `task e2e-codex-dialect` replays the request and response examples from OpenAI's documentation as fixtures and passes.
 
-**X8. Plugin**
-- Depends on: X6, X7
+**X3. Plugin**
+- Depends on: X2, S20
 - Do: the plugin manifest and install steps in `plugins/codex`, with sign-in through Access.
-- Verify: the plugin page lists the tools and `ask.resolved`. Screenshot in `docs/proofs/X8.md`.
+- Verify: the plugin page lists the tools and `ask.resolved`. Screenshot in `docs/proofs/X3.md`.
 
-**X9. Codex acceptance** (Needs you)
-- Depends on: X8
+**X4. Codex acceptance** (Needs you)
+- Depends on: X3
 - Do: a cloud task subscribes, you answer on the phone, the task reacts and fetches by ID.
 - Verify: 3 runs out of 3. Stopping monitoring stops delivery: the log shows the unsubscribe and no later attempt. Matrix and page updated.
 
@@ -902,6 +905,7 @@ All of this is pure code in `packages/core` and `packages/protocol`, runnable un
 | The platform cuts long-lived streams | Subscribers resume from a cursor. That path is modelled (TLA-2) and tested (PBT-6, S9). |
 | Access managed OAuth may not scope to paths, or a client may not complete it | P2 and P8 find out first. Fallbacks: a sibling hostname, or our own OAuth server backed by Access. |
 | Codex depends on OpenAI's side, where custom plugin subscriptions have open bug reports | It is release 2, behind its own proof (X1). Release 1 does not depend on it. |
+| Webhook delivery ships in release 1 before its main consumer, Codex, exists | It follows the Standard Webhooks format, and acceptance (A1) drives it with a scripted receiver that verifies with the reference library. X1 can run early to compare against a real Codex delivery. |
 | Push cannot be exercised in local development | A fake push endpoint in tests, and a real phone check on staging (S12) |
 | The ad hoc profile expires and only registered devices can install | The install runbook (M9) covers renewal |
 | A looping agent floods the phone | Rate limit, channel mute, collapse IDs |
@@ -912,12 +916,13 @@ All of this is pure code in `packages/core` and `packages/protocol`, runnable un
 ## 10. Open questions
 
 1. Is the name Notify, or something else? It appears in the app, the page and the bundle ID.
-2. Should Codex move into the first release (see assumption 1)?
+2. Webhook delivery is in release 1. Should the Codex layer (phase X) move in as well (see assumption 1)?
 
 Answered on 18 December 2026:
 
 - You have a paid Apple Developer membership.
 - Expo's cloud build is fine for producing the IPA.
+- Signed webhook delivery and its outbox are part of release 1.
 - Lean is not used. TLC and the tests cover the ask table exhaustively, and a paging proof would be about a Lean model, not the SQL.
 - The owner is the email address you use with Zero Trust, signing in with a one-time PIN.
 - The repository is public on GitHub, so the product page can link to it and nothing private may be committed.
