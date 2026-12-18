@@ -17,12 +17,54 @@ import {
   type AskStep,
   createId,
   createStore,
+  decodeCursor,
+  encodeCursor,
   type Sql,
   type Store,
   transition,
   type Validation,
   validateResponse,
 } from "../src/index.ts";
+
+export function storeIncludesCursor(sql: Sql, owner: string): Store {
+  const store = createStore(sql, owner);
+  return {
+    ...store,
+    readEvents(cursor, max, filter) {
+      const start = decodeCursor(cursor ?? encodeCursor(0));
+      if (start.kind === "cursor" && start.position > 0) {
+        return store.readEvents(encodeCursor(start.position - 1), max, filter);
+      }
+      return store.readEvents(cursor, max, filter);
+    },
+  };
+}
+
+export function storeSkipsNotice(sql: Sql, owner: string): Store {
+  const store = createStore(sql, owner);
+  return {
+    ...store,
+    readEvents(cursor, max, filter) {
+      const result = store.readEvents(cursor, max, filter);
+      return result.kind === "truncated" ? store.readEvents(result.cursor, max, filter) : result;
+    },
+  };
+}
+
+export function storeIgnoresFilter(sql: Sql, owner: string): Store {
+  const store = createStore(sql, owner);
+  return { ...store, readEvents: (cursor, max) => store.readEvents(cursor, max) };
+}
+
+export function decodeLooseCursor(token: string) {
+  return decodeCursor(token.trim());
+}
+
+export function decodeNarrowCursor(token: string) {
+  const decoded = decodeCursor(token);
+  if (decoded.kind === "cursor") decoded.position = decoded.position >>> 0;
+  return decoded;
+}
 
 export function storeIgnoresOwner(sql: Sql): Store {
   return createStore(sql, "shared");

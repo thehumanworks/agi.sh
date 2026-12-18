@@ -1,5 +1,6 @@
-import { Message, type Response } from "@agi/protocol";
+import { type AskResolvedArguments, Message, type Response } from "@agi/protocol";
 import { type AskCommand, type AskOutcome, NEW_ASK, transition } from "./ask.ts";
+import { appendEvent, type EventPage, readEvents } from "./event-log.ts";
 import { validateResponse } from "./forms.ts";
 import type { Sql } from "./sql.ts";
 
@@ -10,7 +11,8 @@ export type StoreCommand =
 export interface Store {
   post(message: Message): boolean;
   get(id: string): Message | undefined;
-  apply(id: string, command: StoreCommand): AskOutcome | undefined;
+  apply(id: string, command: StoreCommand, eventId: string): AskOutcome | undefined;
+  readEvents(cursor: string | undefined, max: number, filter?: AskResolvedArguments): EventPage;
 }
 
 function initial(message: Message) {
@@ -59,7 +61,7 @@ export function createStore(sql: Sql, owner: string): Store {
     get(id) {
       return read(id)?.message;
     },
-    apply(id, command) {
+    apply(id, command, eventId) {
       return sql.transactionSync(() => {
         const stored = read(id);
         if (stored?.message.kind !== "ask") return undefined;
@@ -82,8 +84,18 @@ export function createStore(sql: Sql, owner: string): Store {
           owner,
           id,
         );
+        const event = step.effects.find((effect) => effect.kind === "append_event");
+        if (!event) throw new Error("applied transition has no event");
+        appendEvent(sql, owner, eventId, {
+          message_id: id,
+          channel: message.channel,
+          outcome: event.outcome,
+        });
         return step.outcome;
       });
+    },
+    readEvents(cursor, max, filter) {
+      return readEvents(sql, owner, cursor, max, filter);
     },
   };
 }
