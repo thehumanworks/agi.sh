@@ -1,8 +1,10 @@
 // Structural rules for docs/spec.md, so the task list cannot rot:
 // every task has its three parts, every dependency exists, the dependency
 // graph has no cycle, and every property, model and proof in the catalogues
-// is used by at least one task.
-import { readFileSync } from "node:fs";
+// is used by at least one task. Property tests may only name properties and
+// invariants the spec defines.
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 
 const path = process.argv[2] ?? "docs/spec.md";
 const spec = readFileSync(path, "utf8");
@@ -87,8 +89,44 @@ for (const id of invariants) {
   if (uses.length < 2) problems.push(`${id}: defined but never referenced`);
 }
 
+// A property test title names the property and invariants it checks (an
+// ast-grep rule requires that). Each name has to exist in the spec.
+function propertyTestsUnder(dir) {
+  const found = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (entry.name === "node_modules" || entry.name.startsWith(".")) continue;
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) found.push(...propertyTestsUnder(full));
+    else if (/\.prop\.test\.tsx?$/.test(entry.name)) found.push(full);
+  }
+  return found;
+}
+const properties = new Set([...spec.matchAll(/^\| (PBT-\d+) \|/gm)].map((m) => m[1]));
+const known = new Set([...properties, ...invariants]);
+let propertyTests = 0;
+for (const root of ["packages", "apps"]) {
+  let files = [];
+  try {
+    files = propertyTestsUnder(root);
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+  }
+  for (const file of files) {
+    const source = readFileSync(file, "utf8");
+    for (const m of source.matchAll(/\b(?:test|it)(?:\.\w+)?\(\s*(["'`])(.*?)\1/g)) {
+      propertyTests += 1;
+      for (const id of m[2].match(/\b(?:PBT-\d+|I\d+)\b/g) ?? []) {
+        if (!known.has(id))
+          problems.push(`${file}: "${m[2]}" names ${id}, which the spec does not define`);
+      }
+    }
+  }
+}
+
 if (problems.length > 0) {
   for (const problem of problems) console.error(`spec: ${problem}`);
   process.exit(1);
 }
-console.log(`spec: ${tasks.size} tasks, ${invariants.length} invariants, structure holds`);
+console.log(
+  `spec: ${tasks.size} tasks, ${invariants.length} invariants, ${propertyTests} property tests named after them, structure holds`,
+);

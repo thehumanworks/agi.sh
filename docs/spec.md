@@ -378,6 +378,7 @@ Property catalogue:
 | PBT-14 | Release 2. Sign then verify succeeds and agrees with the `standardwebhooks` library. Any change to ID, timestamp or body fails. | Differential | I10 |
 | PBT-15 | Release 2. For any failure pattern: attempts stay within the maximum, delays never shrink, the event ID is constant, and nothing is sent after a 410, a 413, an unsubscribe or expiry. | Stateful | I10 |
 | PBT-16 | Release 3. The fixed prelude with the content policy is always a prefix of the wrapped document and agent bytes appear once, after it. Values are accepted exactly when they match the declared fields and size. | Plain | I11 |
+| PBT-17 | Each contract schema accepts every valid value unchanged, refuses a value broken in one way, holds its limits exactly, and never throws on arbitrary JSON | Plain | 4.5, 4.6, 4.9 |
 
 ### 5.8 Formal verification
 
@@ -563,7 +564,7 @@ All of this is pure code in `packages/core` and `packages/protocol`, runnable un
 **C1. Shared schemas**
 - Depends on: F4
 - Do: schemas and types for channel, message, the three ready-made forms, response, event payload and error body. JSON Schema generated for tool inputs.
-- Verify: `pnpm -F protocol test` exits 0, and `pnpm -F protocol gen --check` confirms the generated files are current.
+- Verify: PBT-17 passes, and `nix run .#generated` confirms the generated files are current.
 
 **C2. IDs and clock**
 - Depends on: F4

@@ -1,4 +1,4 @@
-node_modules/
+node_modules
 dist/
 coverage/
 *.tsbuildinfo
@@ -20,5 +20,6 @@ result-*
 
 # Property testing and formal tools
 .hegel/
+.vitest/
 .lake/
 states/

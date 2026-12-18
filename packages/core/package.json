@@ -1,0 +1,21 @@
+{
+  "name": "@agi/core",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p test/tsconfig.json",
+    "test": "vitest run --exclude '**/*.prop.test.ts' --passWithNoTests",
+    "test:prop": "vitest run prop.test",
+    "mutants": "node scripts/mutants.mjs"
+  },
+  "dependencies": {
+    "@agi/protocol": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5"
+  }
+}

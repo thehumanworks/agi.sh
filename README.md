@@ -18,4 +18,10 @@ Outside that shell every task also runs as `nix run .#<task>`, for example `nix 
 
 Tool versions are pinned by `flake.lock`. Tasks are defined in `nix/tasks.nix`.
 
-Entering `nix develop` installs the git hooks from `nix/hooks.nix`: formatting, lint, structural rules and a secret scan on each commit, then types and tests before a push.
+Entering `nix develop` installs the git hooks from `nix/hooks.nix`: formatting, lint, structural rules and a secret scan on each commit, then types, tests, property tests and the generated-file check before a push.
+
+## Contracts
+
+`packages/protocol/src` is the one definition of what crosses a boundary: tool inputs and results, the event, the phone API, the limits, and the ask state machine as a table. `packages/protocol/schema` is generated from it by `task generate`, and `task check` fails when the two disagree.
+
+`packages/core` holds the pure logic. Its property tests (`task prop`) run on [hegel](https://hegel.dev), and `task mutants` reruns them against deliberately broken implementations: a property that no mutant can make fail is rejected.

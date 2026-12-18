@@ -61,7 +61,7 @@ in
     enable = true;
     name = "spec: task structure";
     entry = "${lib.getExe pkgs.nodejs_24} scripts/check-spec.mjs";
-    files = "^(docs/spec\\.md|scripts/check-spec\\.mjs)$";
+    files = "^(docs/spec\\.md|scripts/check-spec\\.mjs|.*\\.prop\\.test\\.tsx?)$";
     pass_filenames = false;
   };
 
@@ -86,6 +86,24 @@ in
     enable = true;
     name = "tests";
     entry = "${tasks.test}/bin/agi-test";
+    stages = [ "pre-push" ];
+    pass_filenames = false;
+    always_run = true;
+  };
+
+  generated-files = {
+    enable = true;
+    name = "generated files are current";
+    entry = "${tasks.generated}/bin/agi-generated";
+    stages = [ "pre-push" ];
+    pass_filenames = false;
+    always_run = true;
+  };
+
+  property-tests = {
+    enable = true;
+    name = "property tests";
+    entry = "${tasks.prop}/bin/agi-prop";
     stages = [ "pre-push" ];
     pass_filenames = false;
     always_run = true;
