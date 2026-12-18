@@ -8,6 +8,7 @@ import {
   ID_PREFIXES,
   type IdKind,
   LIMITS,
+  type Message,
   type Response,
   TOOLS,
 } from "@agi/protocol";
@@ -15,6 +16,7 @@ import {
   type AskCommand,
   type AskSnapshot,
   type AskStep,
+  buildPush,
   createId,
   createPostLimiter,
   createStore,
@@ -158,4 +160,21 @@ export function matchesIgnoringMessageId(
 export function fixedMinuteLimiter(clock: () => number) {
   const admit = createPostLimiter(clock);
   return (owner: string) => admit(`${owner}:${Math.floor(clock() / 60_000)}`);
+}
+
+export function unboundedPush(message: Message) {
+  const push = buildPush(message);
+  const payload = JSON.parse(push.body);
+  payload.aps.alert.body = message.body;
+  return { ...push, body: JSON.stringify(payload) };
+}
+
+export function splitCharacterPush(message: Message) {
+  const push = buildPush(message);
+  const payload = JSON.parse(push.body);
+  const alert = payload.aps.alert;
+  if (alert.body !== message.body && alert.body.endsWith("\u0301…")) {
+    alert.body = `${alert.body.slice(0, -2)}…`;
+  }
+  return { ...push, body: JSON.stringify(payload) };
 }
