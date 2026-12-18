@@ -24,7 +24,7 @@ Entering `nix develop` installs the git hooks from `nix/hooks.nix`: formatting, 
 
 ## Contracts
 
-`packages/protocol/src` is the one definition of what crosses a boundary: tool inputs and results, the event, the phone API, the limits, and the ask state machine as a table. `packages/protocol/schema` is generated from it by `task generate`, and `task check` fails when the two disagree.
+`packages/protocol/src` is the one definition of what crosses a boundary: tool inputs and results, the event, the phone API, the limits, and the ask state machine as a table. The few files that restate it (the TLA+ ask table, and the state diagram and limits table in the spec) are written by `task generate`, and `task check` fails when they disagree with the code.
 
 `formal/tla` holds the TLA+ models of the ask lifecycle, event delivery and the webhook outbox. The ask model extends `AskTable.tla`, which is generated from the same table the code executes. `task models` runs TLC on each model, then reruns it with each seeded mistake from `<Model>.bugs.json` and requires that mistake to break the invariant it names. An invariant that no seeded mistake breaks is rejected.
 

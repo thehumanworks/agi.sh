@@ -11,7 +11,7 @@
 //   3. Every invariant and property the model checks (TypeOK aside) is broken
 //      by at least one seeded mistake. A check that cannot fail proves nothing.
 import { spawn } from "node:child_process";
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -59,11 +59,9 @@ function configFor(text, bug, expected, kind) {
   return `${kept.join("\n")}\n${kind === "INVARIANTS" ? "INVARIANT" : "PROPERTY"} ${expected}\n`;
 }
 
+// Runs go one at a time. TLC unpacks its standard modules into Java's
+// temporary directory, and runs that overlap there corrupt one another.
 function tlc(model, configPath, label) {
-  // TLC unpacks its standard modules into Java's temporary directory. Runs
-  // that share one race on those files, so each run gets its own.
-  const javaTmp = join(scratch, `${label}.tmp`);
-  mkdirSync(javaTmp, { recursive: true });
   return new Promise((resolve) => {
     const child = spawn(
       "tlc",
@@ -79,7 +77,7 @@ function tlc(model, configPath, label) {
       {
         cwd: dir,
         stdio: ["ignore", "pipe", "pipe"],
-        env: { ...process.env, JAVA_TOOL_OPTIONS: `-Djava.io.tmpdir=${javaTmp}` },
+        env: { ...process.env, JAVA_TOOL_OPTIONS: `-Djava.io.tmpdir=${scratch}` },
       },
     );
     let output = "";
@@ -124,9 +122,9 @@ const tail = (output) =>
 
 async function checkModel(model) {
   const problems = [];
-  const lines = [];
   const configText = readFileSync(join(dir, `${model}.cfg`), "utf8");
   const config = parseConfig(configText);
+  const checked = [...config.INVARIANTS, ...config.PROPERTIES];
   let bugs = {};
   try {
     bugs = JSON.parse(readFileSync(join(dir, `${model}.bugs.json`), "utf8"));
@@ -134,50 +132,50 @@ async function checkModel(model) {
     problems.push(`${model}.bugs.json is missing or is not JSON`);
   }
 
-  const clean = tlc(model, join(process.cwd(), dir, `${model}.cfg`), model);
-  const seeded = Object.entries(bugs).map(async ([bug, expected]) => {
+  const run = await tlc(model, join(process.cwd(), dir, `${model}.cfg`), model);
+  if (run.code === 0 && /Model checking completed. No error has been found/.test(run.output)) {
+    const states = [...run.output.matchAll(/([\d,]+) distinct states found/g)].at(-1)?.[1];
+    console.log(`models: ok, ${model} holds ${checked.join(", ")} over ${states} states`);
+  } else {
+    problems.push(`${model}: TLC did not pass the model\n${tail(run.output)}`);
+  }
+
+  for (const [bug, expected] of Object.entries(bugs)) {
     const kind = config.INVARIANTS.includes(expected)
       ? "INVARIANTS"
       : config.PROPERTIES.includes(expected)
         ? "PROPERTIES"
         : null;
     if (kind === null) {
-      return `${model}: seeded mistake "${bug}" names ${expected}, which ${model}.cfg does not check`;
+      problems.push(
+        `${model}: seeded mistake "${bug}" names ${expected}, which ${model}.cfg does not check`,
+      );
+      continue;
     }
     const path = join(scratch, `${model}.${bug}.cfg`);
     writeFileSync(path, configFor(configText, bug, expected, kind));
-    const run = await tlc(model, path, `${model}.${bug}`);
-    const found = violations(run.output, [expected]);
+    const seeded = await tlc(model, path, `${model}.${bug}`);
+    const found = violations(seeded.output, [expected]);
     if (found.length === 1 && found[0] === expected) {
-      lines.push(`models: ok, ${model} with "${bug}" breaks ${expected}`);
-      return null;
+      console.log(`models: ok, ${model} with "${bug}" breaks ${expected}`);
+    } else {
+      problems.push(
+        `${model}: seeded mistake "${bug}" should break ${expected}, but TLC ${
+          found.length > 0 ? `reported ${found.join(", ")}` : "found no violation of it"
+        }\n${tail(seeded.output)}`,
+      );
     }
-    return `${model}: seeded mistake "${bug}" should break ${expected}, but TLC ${
-      found.length > 0 ? `reported ${found.join(", ")}` : "found no violation of it"
-    }\n${tail(run.output)}`;
-  });
-
-  const run = await clean;
-  const states = [...run.output.matchAll(/([\d,]+) distinct states found/g)].at(-1)?.[1];
-  if (run.code === 0 && /Model checking completed. No error has been found/.test(run.output)) {
-    lines.unshift(
-      `models: ok, ${model} holds ${[...config.INVARIANTS, ...config.PROPERTIES].join(", ")} over ${states} states`,
-    );
-  } else {
-    problems.push(`${model}: TLC did not pass the model\n${tail(run.output)}`);
   }
 
-  for (const problem of await Promise.all(seeded)) if (problem !== null) problems.push(problem);
-
   const broken = new Set(Object.values(bugs));
-  for (const name of [...config.INVARIANTS, ...config.PROPERTIES]) {
+  for (const name of checked) {
     if (name !== "TypeOK" && !broken.has(name)) {
       problems.push(
         `${model}: nothing shows that ${name} can fail. Add a seeded mistake to ${model}.tla and name it in ${model}.bugs.json`,
       );
     }
   }
-  return { lines, problems };
+  return problems;
 }
 
 const models = readdirSync(dir)
@@ -192,9 +190,7 @@ if (models.length === 0) {
 
 let failed = false;
 for (const model of models) {
-  const { lines, problems } = await checkModel(model);
-  for (const line of lines) console.log(line);
-  for (const problem of problems) {
+  for (const problem of await checkModel(model)) {
     console.error(`models: FAILED, ${problem}`);
     failed = true;
   }

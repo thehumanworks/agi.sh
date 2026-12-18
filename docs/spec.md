@@ -225,7 +225,7 @@ The payload carries identifiers only. The answer itself is fetched with `get_res
 - **Phone.** The app runs the same authorisation code flow with PKCE in the system sign-in sheet and returns through the private URL `sh.thehuman.agi:/oauth/callback`. Tokens are kept in the Keychain and refreshed silently.
 - **Sessions.** Short access tokens (15 minutes) and a long grant, as Access recommends for agents. Access re-checks its policy at each refresh, so removing the owner from the policy ends every session.
 - **No sign-up.** The sign-in screen has one button. Someone not in the Access policy is refused by Access.
-- **Owner.** One email address, the one you sign in to Zero Trust with. It is set in the Access policy and held in the secrets store as `OWNER_EMAIL`, not in this repository. Your organisation offers three login methods today (one-time PIN, Google and one OIDC provider); the application keeps only the one you use for that address, so sign-in is a single step.
+- **Owner.** One email address, the one you sign in to Zero Trust with. It is set in the Access policy and held in the secrets store as `OWNER_EMAIL`, not in this repository. Your organisation offers three login methods today (one-time PIN, Google and one OIDC provider); the application keeps only one-time PIN, so sign-in is a single step.
 
 ### 4.8 Push
 
@@ -286,7 +286,6 @@ apps/site          Product webpage, built to static files the Worker serves
 packages/core      Pure logic: state machine, validation, cursors, limits, signing. No Workers imports.
 packages/protocol  Shared schemas and types for tools, API and events
 formal/tla         TLA+ models, their configurations and their seeded mistakes
-formal/lean        Lean 4 project
 nix/               The project definition: tools, tasks and git hooks
 rules/             Structural rules (ast-grep) and their tests
 scripts/           The checks the tasks run
@@ -312,7 +311,6 @@ Three of the things we depend on are in beta: MCP Events in Claude Code, Expo SD
 | `@modelcontextprotocol/server` | `pnpm-lock.yaml`, once S1 adds it. 2.6.0 when this was written | The events extension is marked experimental. MCP protocol revision 2026-07-28 is required for events |
 | `wrangler`, `@cloudflare/vitest-pool-workers` | `pnpm-lock.yaml`, once S1 adds them | |
 | Expo SDK | `pnpm-lock.yaml`, once P6 adds it. 59 beta (React Native 0.89) when this was written | Move to the stable 59 release when it ships |
-| Lean | The flake, once C6 adds it | |
 
 ### 5.3 Rules the environment enforces
 
@@ -331,11 +329,11 @@ A requirement that a machine can check is a check, not a sentence in this docume
 | A property test uses hegel and names the property or invariant it checks, and that name exists in this document | `rules/ast-grep/prop-test-*.yml`, `scripts/check-spec.mjs` |
 | A property can fail: some deliberately broken implementation makes it fail | `task mutants` |
 | A model invariant can fail: some seeded mistake breaks exactly that invariant | `task models` |
-| Generated files match the code they come from: JSON Schema, the TLA+ ask table, and the generated parts of this document | `task generated` |
+| Generated files match the code they come from: the TLA+ ask table and the generated parts of this document | `task generated` |
 | This document keeps its structure: every task has its three parts, dependencies exist and form no cycle, every catalogue entry is used, every model in the catalogue exists, and every command named outside the task list exists | `scripts/check-spec.mjs` |
 | No secret is committed | gitleaks, in the commit hook and in `nix flake check` |
 
-Every ast-grep rule must have a test file, or `task rules` fails. Rules for code that does not exist yet arrive with that code: `expo-doctor` with the app (M1), Lean building with warnings as errors (C6).
+Every ast-grep rule must have a test file, or `task rules` fails. Rules for code that does not exist yet arrive with that code, such as `expo-doctor` with the app (M1).
 
 ### 5.4 Git hooks
 
@@ -354,7 +352,7 @@ One workflow, `.github/workflows/ci.yml`, runs on every pull request and on `mai
 
 `task ci` runs `check` (versions, lint, structural rules, generated files, types), then `selftest`, `test`, `prop` on the `ci` profile, `mutants` and `models`.
 
-Gates join `task ci` together with the code they cover: integration tests inside the Workers runtime (S1), the app's typecheck, component tests and `expo-doctor` (M1), the site build, browser tests and Lighthouse budget (phase W), the Lean build (C6).
+Gates join `task ci` together with the code they cover: integration tests inside the Workers runtime (S1), the app's typecheck, component tests and `expo-doctor` (M1), the site build, browser tests and Lighthouse budget (phase W).
 
 A nightly run executes every property with 10,000 cases.
 
@@ -392,7 +390,7 @@ Property catalogue:
 | PBT-1 | IDs are unique and sort by creation time | Plain | I1 |
 | PBT-2 | `validateResponse` accepts every response generated from a form and rejects every mutation that breaks it. Arbitrary JSON never makes it throw. | Plain | I3 |
 | PBT-3 | Any sequence of post, answer, cancel, expire and replayed operations keeps the ask state machine within I2, I3, I4 and I7 | Stateful | I2, I3, I4, I7 |
-| PBT-4 | The transition table in the Lean project equals `ask-machine.json`, the table generated from the code, on every row | Conformance | I2 to I4 |
+| PBT-4 | Each contract schema accepts every valid value unchanged, refuses a value broken in one way, holds its limits exactly, and never throws on arbitrary JSON | Plain | 4.5, 4.6, 4.9 |
 | PBT-5 | The SQLite store and the in-memory model give the same results for any operation sequence across two owners | Stateful, model-based | I1, I8 |
 | PBT-6 | Reading events from any cursor with any page size yields exactly the later events, once each, in order. Filters return exactly the matching events. | Plain | I5, I6 |
 | PBT-7 | Cursors round-trip. An arbitrary string decodes to a cursor or a typed error and never throws. | Plain | I6 |
@@ -405,7 +403,6 @@ Property catalogue:
 | PBT-14 | Release 2. Sign then verify succeeds and agrees with the `standardwebhooks` library. Any change to ID, timestamp or body fails. | Differential | I10 |
 | PBT-15 | Release 2. For any failure pattern: attempts stay within the maximum, delays never shrink, the event ID is constant, and nothing is sent after a 410, a 413, an unsubscribe or expiry. | Stateful | I10 |
 | PBT-16 | Release 3. The fixed prelude with the content policy is always a prefix of the wrapped document and agent bytes appear once, after it. Values are accepted exactly when they match the declared fields and size. | Plain | I11 |
-| PBT-17 | Each contract schema accepts every valid value unchanged, refuses a value broken in one way, holds its limits exactly, and never throws on arbitrary JSON | Plain | 4.5, 4.6, 4.9 |
 
 ### 5.8 Formal verification
 
@@ -421,16 +418,7 @@ Formal methods are used where a bug would break the core promise and where tests
 
 Each model is written before the code it describes, states its checked size in its header, and names its invariants after the I-numbers. A model that cannot fail proves nothing, so each takes a constant `Bug`, and `<Model>.bugs.json` maps every seeded mistake to the one invariant it must break. `task models` requires the model to pass as configured, each mistake to break exactly its invariant, and every invariant to be broken by some mistake.
 
-**Lean 4, built in CI.** For pure functions where the claim is "for every input, of any length", which a bounded model check cannot give.
-
-| ID | Subject | Theorems |
-| --- | --- | --- |
-| LEAN-1 | The ask transition function | For every sequence of operations: final states absorb (I2), a response exists exactly when answered (I3), one event per resolution (I4), replays change nothing (I7) |
-| LEAN-2 | Event paging | For every log, cursor and page size of at least one: the pages read in turn equal the events after the cursor, in order, with none repeated or skipped (I6 at the data level) |
-
-No `sorry`, and the axiom check must show none. Lean core and its standard library only, unless a proof truly needs more.
-
-**Keeping proofs tied to the code.** A proof about a model says nothing about the TypeScript unless the two agree. The ask state machine is defined once, as a table in `packages/protocol/src/ask-machine.ts`. The transition function executes that table. `task generate` writes it out as `formal/tla/AskTable.tla`, which the `AskLifecycle` model extends, and as `ask-machine.json` for the Lean project (PBT-4). `task generated` fails when either is out of date. The TLA+ invariants and the hegel stateful tests assert the same numbered invariants, so a change to one forces a look at the other.
+**Keeping proofs tied to the code.** A proof about a model says nothing about the TypeScript unless the two agree. The ask state machine is defined once, as a table in `packages/protocol/src/ask-machine.ts`. The transition function executes that table. `task generate` writes it out as `formal/tla/AskTable.tla`, which the `AskLifecycle` model extends, and `task generated` fails when that file is out of date. The TLA+ invariants and the hegel stateful tests assert the same numbered invariants, so a change to one forces a look at the other.
 
 **Not formally verified:** the OAuth flows (delegated to Access), Apple's push service, the MCP SDK's internals, and the user interface.
 
@@ -522,7 +510,7 @@ P, C and W can run side by side once F is in. S and M wait for the proof review 
 
 **F5. Formal toolchain**
 - Depends on: F1
-- Do: the TLA+ tools from the flake, `formal/tla`, and the `models` task with the seeded-mistake rule in 5.8. Lean joins the flake with its first proof (C6).
+- Do: the TLA+ tools from the flake, `formal/tla`, and the `models` task with the seeded-mistake rule in 5.8.
 - Verify: `task models` exits 0. `task selftest` adds a wrong move to the code's ask table, regenerates, and requires TLC to reject the model.
 
 **F6. CI**
@@ -546,7 +534,7 @@ Throwaway code in `proofs/`. Each task ends with a short write-up in `docs/proof
 
 **P2. Access sign-in on the protected paths** (Needs you)
 - Depends on: P1
-- Do: an Access application with managed OAuth covering `/mcp` and `/api/*`, a policy that allows only the owner's email address through the one login method you use for it, `/` left public. The Worker returns the verified identity at `/api/whoami`.
+- Do: an Access application with managed OAuth covering `/mcp` and `/api/*`, a policy that allows only the owner's email address, through one-time PIN, `/` left public. The Worker returns the verified identity at `/api/whoami`.
 - Verify: `curl -si https://agi.thehuman.sh/mcp` returns 401 with a `WWW-Authenticate` header. The metadata it points to lists authorisation, token and registration endpoints. `curl -sI https://agi.thehuman.sh/` returns 200. After a sign-in from MCP Inspector, `whoami` returns your email. An identity outside the policy is refused. If managed OAuth cannot be scoped to paths, record that and repeat on a sibling hostname under `thehuman.sh`.
 
 **P3. Toy events server**
@@ -590,8 +578,8 @@ All of this is pure code in `packages/core` and `packages/protocol`, runnable un
 
 **C1. Shared schemas**
 - Depends on: F4
-- Do: schemas and types for channel, message, the three ready-made forms, response, event payload and error body. JSON Schema generated for tool inputs.
-- Verify: PBT-17 passes, and `nix run .#generated` confirms the generated files are current.
+- Do: schemas and types for channel, message, the three ready-made forms, response, the tools, the event and the error body.
+- Verify: PBT-4 passes.
 
 **C2. IDs and clock**
 - Depends on: F4
@@ -613,37 +601,27 @@ All of this is pure code in `packages/core` and `packages/protocol`, runnable un
 - Do: a pure `transition(state, operation)` returning the new state and its effects (store the response, append the event, schedule the push), with idempotency keys.
 - Verify: PBT-3 passes. A unit table covers every pair of state and operation.
 
-**C6. Lean proof of the ask kernel**
-- Depends on: C5
-- Do: Lean 4 added to the flake, with a task that builds `formal/lean`. LEAN-1, over the transition table in the generated `ask-machine.json`.
-- Verify: the Lean task builds with warnings as errors, finds no `sorry`, and the axiom check is clean. PBT-4 passes.
-
-**C7. Storage**
+**C6. Storage**
 - Depends on: C5
 - Do: SQL schema version 1 and a `Store` written against a minimal synchronous SQL driver, with drivers for Durable Object SQLite and for SQLite under Node. Migrations.
 - Verify: PBT-5 passes under Node. A migration test builds the schema from empty.
 
-**C8. Event log and cursors**
-- Depends on: C7
+**C7. Event log and cursors**
+- Depends on: C6
 - Do: append in the same transaction as the transition, `readEvents(cursor, max, filter)`, an opaque cursor codec.
 - Verify: PBT-6 and PBT-7 pass.
 
-**C9. Lean proof of paging**
-- Depends on: C8
-- Do: LEAN-2.
-- Verify: the Lean task is clean as in C6.
-
-**C10. TLA+ model of delivery and waiting**
+**C8. TLA+ model of delivery and waiting**
 - Depends on: F5
 - Do: TLA-2 as described in 5.8.
 - Verify: `task models EventDelivery` reports no violation of I5, I6, I9 or the liveness properties, and shows each seeded mistake breaking its invariant, the lost wake-up among them.
 
-**C11. Limits and rate limiter**
+**C9. Limits and rate limiter**
 - Depends on: C1
 - Do: the size limits in 4.9 and a per-owner rate limiter with an injected clock.
 - Verify: PBT-8 passes. Unit tests cover each limit at, below and above its edge.
 
-**C12. Push payload builder**
+**C10. Push payload builder**
 - Depends on: C1
 - Do: a pure function from a message to the push payload and headers: collapse ID equal to the message ID, a category per form kind, safe truncation.
 - Verify: PBT-9 passes.
@@ -661,12 +639,12 @@ All of this is pure code in `packages/core` and `packages/protocol`, runnable un
 - Verify: integration tests with locally generated keys: valid passes; missing, expired, wrong audience, wrong issuer and bad signature each get 401. PBT-10 passes.
 
 **S3. Inbox Durable Object**
-- Depends on: S2, C7, C8
+- Depends on: S2, C6, C7
 - Do: one SQLite-backed object per owner wrapping the core store, with typed methods.
 - Verify: integration tests: post, read, answer and read again survive a restart of the object, and two owners never see each other's data.
 
 **S4. Tools for posting**
-- Depends on: S3, C5, C11
+- Depends on: S3, C5, C9
 - Do: `post_notice`, `post_ask`, `cancel_ask` on `/mcp`, with idempotency keys and channels created on first post.
 - Verify: `task e2e-mcp post` against a local Worker: the tools are listed with their schemas, two posts with one key return one ID, a cancelled ask reports `cancelled`.
 
@@ -691,12 +669,12 @@ All of this is pure code in `packages/core` and `packages/protocol`, runnable un
 - Verify: an integration test with controlled time: after the alarm the ask is `expired`, an answer gets a conflict, and exactly one event was appended.
 
 **S9. Events**
-- Depends on: S5, S7, S8, C10
+- Depends on: S5, S7, S8, C8
 - Do: `ask.resolved` served by poll and by stream from the event log, with the `channel` and `message_id` arguments, heartbeats and cursor resume.
 - Verify: `task e2e-events --env staging`: the event reaches an open stream within 2 seconds of the answer (95th percentile of 20); a reconnect with an old cursor replays what was missed, once and in order; a subscription filtered to another channel receives nothing.
 
 **S10. Wait fallback**
-- Depends on: S5, S7, C10
+- Depends on: S5, S7, C8
 - Do: `wait_for_response`, holding up to `timeout_s`, sending progress while it waits, returning `open` on timeout.
 - Verify: PBT-11 passes. Integration tests: an answer during the wait is returned within 1 second; a timeout returns `open` and the next call returns the answer.
 
@@ -706,7 +684,7 @@ All of this is pure code in `packages/core` and `packages/protocol`, runnable un
 - Verify: integration tests: registering the same token twice leaves one device, and a deleted device is gone.
 
 **S12. Push dispatch** (Needs you)
-- Depends on: S11, S4, C12
+- Depends on: S11, S4, C10
 - Do: on post, send to the owner's devices unless the channel is muted. Provider token cached and rotated. Retry on 429 and 5xx by alarm. Drop a device when Apple says it is unregistered.
 - Verify: integration tests against a fake push endpoint assert headers, payload and retry behaviour. On staging, posting an ask puts a notification on the phone within 5 seconds, 3 times out of 3.
 
@@ -716,7 +694,7 @@ All of this is pure code in `packages/core` and `packages/protocol`, runnable un
 - Verify: integration tests: a muted channel stores the message and sends no push; an archived channel refuses posts with a clear error.
 
 **S14. Abuse limits and safe logs**
-- Depends on: S4, C11
+- Depends on: S4, C9
 - Do: the rate limiter on posting. Structured logs with no message bodies, answers or tokens.
 - Verify: integration tests: the 61st post in a minute gets 429 with `Retry-After`; a test captures the logs of a full loop and finds no body or answer text in them.
 
@@ -929,19 +907,19 @@ All of this is pure code in `packages/core` and `packages/protocol`, runnable un
 | A looping agent floods the phone | Rate limit, channel mute, collapse IDs |
 | Text written by others steering an agent through an event | Event payloads carry identifiers only |
 | Agent HTML on the phone | Its own release, threat model and hostile fixtures (phase H) |
-| The formal models drift from the code | The ask table is defined once in the code and generated into the TLA+ model and the Lean project, and `task generated` fails on drift. Shared invariant numbers tie the other models to the stateful tests |
+| The formal models drift from the code | The ask table is defined once in the code and generated into the TLA+ model, and `task generated` fails on drift. Shared invariant numbers tie the other models to the stateful tests |
 
 ## 10. Open questions
 
 1. Is the name Notify, or something else? It appears in the app, the page and the bundle ID.
 2. Should Codex move into the first release (see assumption 1)?
-3. Which login method do you use for the owner's address: one-time PIN, Google or the OIDC provider? P2 needs it.
 
 Answered on 18 December 2026:
 
 - You have a paid Apple Developer membership.
 - Expo's cloud build is fine for producing the IPA.
-- The owner is the email address you use with Zero Trust.
+- Lean is not used. TLC and the tests cover the ask table exhaustively, and a paging proof would be about a Lean model, not the SQL.
+- The owner is the email address you use with Zero Trust, signing in with a one-time PIN.
 - The repository is public on GitHub, so the product page can link to it and nothing private may be committed.
 
 ## Sources
