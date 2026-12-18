@@ -311,7 +311,7 @@ Three of the things we depend on are in beta: MCP Events in Claude Code, Expo SD
 | --- | --- | --- |
 | Node, pnpm, Biome, ast-grep, gitleaks, the TLA+ tools, actionlint | `flake.lock` | |
 | `@hegeldev/hegel`, vitest, zod, TypeScript | `pnpm-lock.yaml` | hegel is beta, breaking changes possible |
-| `@modelcontextprotocol/server` | `pnpm-lock.yaml`, once S1 adds it. 2.6.0 when this was written | The events extension is marked experimental. MCP protocol revision 2026-07-28 is required for events |
+| `@modelcontextprotocol/server` | `pnpm-lock.yaml`, 2.6.0 in the P2 proof | The events extension is marked experimental. MCP protocol revision 2026-07-28 is required for events |
 | `wrangler`, `@cloudflare/vitest-pool-workers` | `pnpm-lock.yaml`, once S1 adds them | |
 | Expo SDK | `pnpm-lock.yaml`, once P6 adds it. 59 beta (React Native 0.89) when this was written | Move to the stable 59 release when it ships |
 
@@ -442,7 +442,7 @@ Nothing about how the agent harnesses behave has been tested first-hand. Phase P
 | --- | --- |
 | `agi.thehuman.sh` serves the proof Worker on a custom domain, with `workers.dev` and previews off | [P1: Cloudflare API and live HTTPS checks](proofs/P1.md) |
 | Your Zero Trust organisation `nothumanlabs` exists and already holds path-scoped Access applications and an MCP portal | Checked through the Cloudflare API |
-| Access managed OAuth: dynamic client registration, localhost and loopback clients, private URL schemes for native apps, opaque tokens, a signed identity assertion to the origin | Cloudflare documentation, not tried |
+| Access managed OAuth can challenge `/mcp` and `/api` without protecting the homepage | [P2: live discovery and policy checks](proofs/P2.md). Native app redirects and refresh still need P8 |
 | MCP Events: official extension, specification final (SEP-3415), extension in beta, three delivery modes, needs protocol revision 2026-07-28 | Specification read in full |
 | The MCP TypeScript SDK serves events by poll, stream and webhook, with guidance for Cloudflare Workers | SDK documentation, not run |
 | Claude Code: events in public beta, needs v2.1.345 or later, `CLAUDE_CODE_EXPERIMENTAL_MCP_EVENTS=1`, an HTTP or stdio server it was given directly, a claude.ai sign-in on a paid plan, a local interactive session. Not available in `bypassPermissions` or `dontAsk` modes. A subscription ends on exit or `/clear`. | Claude Code documentation, not tried |
