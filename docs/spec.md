@@ -2,7 +2,7 @@
 
 | | |
 | --- | --- |
-| Status | Draft for review |
+| Status | Agreed baseline, merged 18 December 2026. Changes arrive as pull requests. |
 | Date | 18 December 2026 |
 | Supersedes | The direction plan page, on the phone app and on sign-in |
 | Working name | Notify (the name is not settled) |
@@ -51,7 +51,7 @@ Correct any of these and only the task order changes, not the design.
 - **Assumption 4. Sign-in uses Cloudflare Access managed OAuth** on the service itself: Access is the OAuth server, clients register dynamically, and the Worker receives a signed identity assertion. Its documentation says it accepts private URL schemes for native apps, so the iPhone app uses the same flow. If a proof in phase P fails, the fallback is our own OAuth server in the Worker (`@cloudflare/workers-oauth-provider`) with Access as its identity provider.
 - **Assumption 5. Agents act as you.** With one owner and no per-agent tokens, every signed-in client has the owner's rights. A message can carry a self-declared `from` label ("Claude Code, repo x") for display only.
 - **Assumption 6. Push goes straight from the Worker to Apple's push service**, not through Expo's push service, to keep the moving parts on Cloudflare.
-- **Assumption 7. The IPA is built with Expo's build service** (internal distribution) or on your Mac with Xcode. The cloud machines this project is developed on run Linux and cannot build iOS apps.
+- **Assumption 7, confirmed. The IPA is built with Expo's build service** (internal distribution). The cloud machines this project is developed on run Linux and cannot build iOS apps.
 
 ## 3. Scope
 
@@ -217,6 +217,7 @@ The payload carries identifiers only. The answer itself is fetched with `get_res
 - **Phone.** The app runs the same authorisation code flow with PKCE in the system sign-in sheet and returns through the private URL `sh.thehuman.agi:/oauth/callback`. Tokens are kept in the Keychain and refreshed silently.
 - **Sessions.** Short access tokens (15 minutes) and a long grant, as Access recommends for agents. Access re-checks its policy at each refresh, so removing the owner from the policy ends every session.
 - **No sign-up.** The sign-in screen has one button. Someone not in the Access policy is refused by Access.
+- **Owner.** One email address, the one you sign in to Zero Trust with. It is set in the Access policy and held in the secrets store as `OWNER_EMAIL`, not in this repository. Your organisation offers three login methods today (one-time PIN, Google and one OIDC provider); the application keeps only the one you use for that address, so sign-in is a single step.
 
 ### 4.8 Push
 
@@ -436,15 +437,16 @@ Nothing about how the agent harnesses behave has been tested first-hand. Phase P
 
 ## 7. What I need from you
 
-| # | Need | For |
-| --- | --- | --- |
-| 1 | A paid Apple Developer Program membership, and an Apple push key created under it | P6, P7, the app |
-| 2 | Your iPhone Air on iOS 26, registered once through a link | P6 |
-| 3 | An Expo account for cloud builds, or a Mac with Xcode 26 | P6, M9 |
-| 4 | The identity that counts as the owner, and how you sign in to Zero Trust | P2 |
-| 5 | Claude Code v2.1.345 or later on a paid plan, and Pi with `pi-mcp-events` | P4, P5, A2, A3 |
-| 6 | About ten minutes at each task marked **Needs you** | P, M, A |
-| 7 | Release 2 only: a ChatGPT workspace with cloud tasks where you can add a plugin | X1, X9 |
+| # | Need | For | Status |
+| --- | --- | --- | --- |
+| 1 | A paid Apple Developer Program membership | P6, P7, the app | You have it |
+| 2 | An Apple push key created under that membership | P7 | Needed at P7 |
+| 3 | Your iPhone Air on iOS 26, registered once through a link | P6 | Needed at P6 |
+| 4 | An Expo account for cloud builds | P6, M9 | Cloud builds agreed. The account is needed at P6. |
+| 5 | The owner's email address for sign-in | P2 | Given. Kept out of this repository. |
+| 6 | Claude Code v2.1.345 or later on a paid plan, and Pi with `pi-mcp-events` | P4, P5, A2, A3 | Needed at P4 |
+| 7 | About ten minutes at each task marked **Needs you** | P, S12, M, A | As they come up |
+| 8 | Release 2 only: a ChatGPT workspace with cloud tasks where you can add a plugin | X1, X9 | Needed at X1 |
 
 ## 8. Tasks
 
@@ -516,7 +518,7 @@ Throwaway code in `proofs/`. Each task ends with a short write-up in `docs/proof
 
 **P2. Access sign-in on the protected paths** (Needs you)
 - Depends on: P1
-- Do: an Access application with managed OAuth covering `/mcp` and `/api/*`, a policy that allows only the owner, `/` left public. The Worker returns the verified identity at `/api/whoami`.
+- Do: an Access application with managed OAuth covering `/mcp` and `/api/*`, a policy that allows only the owner's email address through the one login method you use for it, `/` left public. The Worker returns the verified identity at `/api/whoami`.
 - Verify: `curl -si https://agi.thehuman.sh/mcp` returns 401 with a `WWW-Authenticate` header. The metadata it points to lists authorisation, token and registration endpoints. `curl -sI https://agi.thehuman.sh/` returns 200. After a sign-in from MCP Inspector, `whoami` returns your email. An identity outside the policy is refused. If managed OAuth cannot be scoped to paths, record that and repeat on a sibling hostname under `thehuman.sh`.
 
 **P3. Toy events server**
@@ -903,12 +905,16 @@ All of this is pure code in `packages/core` and `packages/protocol`, runnable un
 
 ## 10. Open questions
 
-1. Do you have a paid Apple Developer membership? Everything on the phone waits on it.
-2. Is Expo's cloud build acceptable for producing the IPA, or should builds run on your Mac?
-3. Which identity is the owner, and should sign-in offer one login method only?
-4. Is the name Notify, or something else? It appears in the app, the page and the bundle ID.
-5. Should Codex move into the first release (see assumption 1)?
-6. Will this repository be public? The product page would link to it.
+1. Is the name Notify, or something else? It appears in the app, the page and the bundle ID.
+2. Should Codex move into the first release (see assumption 1)?
+3. Will this repository be public? The product page would link to it.
+4. Which login method do you use for the owner's address: one-time PIN, Google or the OIDC provider? P2 needs it.
+
+Answered on 18 December 2026:
+
+- You have a paid Apple Developer membership.
+- Expo's cloud build is fine for producing the IPA.
+- The owner is the email address you use with Zero Trust.
 
 ## Sources
 
