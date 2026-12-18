@@ -3,7 +3,7 @@ language: Tsx
 severity: error
 message: Do not render raw HTML. Message text is shown as plain text.
 note: |
-  No markup from an agent is interpreted outside the release 3 sandbox (spec 4.10).
+  No markup from an agent is interpreted outside the release 2 sandbox (spec 4.10).
 files:
   - apps/**
 rule:
