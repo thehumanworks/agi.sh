@@ -6,6 +6,14 @@ import * as mutants from "./mutants.ts";
 
 /** `kills` names the property that must fail when the mutant is in place. */
 export const MUTANTS = {
+  "store-ignores-owner": {
+    kills: "PBT-5",
+    subjects: { createStore: mutants.storeIgnoresOwner },
+  },
+  "store-moves-channel": {
+    kills: "PBT-5",
+    subjects: { createStore: mutants.storeMovesChannel },
+  },
   "transition-overwrites": {
     kills: "PBT-3",
     subjects: { transition: mutants.transitionOverwrites },
@@ -35,6 +43,7 @@ export const MUTANTS = {
 type MutantName = keyof typeof MUTANTS;
 
 interface Subjects {
+  createStore: typeof real.createStore;
   transition: typeof real.transition;
   validateResponse: typeof real.validateResponse;
   createId: typeof real.createId;
@@ -58,6 +67,7 @@ if (chosen !== "" && !isMutantName(chosen)) {
 }
 const overrides: Partial<Subjects> = isMutantName(chosen) ? MUTANTS[chosen].subjects : {};
 
+export const createStore = overrides.createStore ?? real.createStore;
 export const transition = overrides.transition ?? real.transition;
 export const validateResponse = overrides.validateResponse ?? real.validateResponse;
 export const createId = overrides.createId ?? real.createId;
