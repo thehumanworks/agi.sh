@@ -440,7 +440,7 @@ Nothing about how the agent harnesses behave has been tested first-hand. Phase P
 
 | Fact | Basis |
 | --- | --- |
-| `thehuman.sh` is an active zone on your Cloudflare account. `agi.thehuman.sh` has no DNS record yet. | Checked through the Cloudflare API on 18 December 2026 |
+| `agi.thehuman.sh` serves the proof Worker on a custom domain, with `workers.dev` and previews off | [P1: Cloudflare API and live HTTPS checks](proofs/P1.md) |
 | Your Zero Trust organisation `nothumanlabs` exists and already holds path-scoped Access applications and an MCP portal | Checked through the Cloudflare API |
 | Access managed OAuth: dynamic client registration, localhost and loopback clients, private URL schemes for native apps, opaque tokens, a signed identity assertion to the origin | Cloudflare documentation, not tried |
 | MCP Events: official extension, specification final (SEP-3415), extension in beta, three delivery modes, needs protocol revision 2026-07-28 | Specification read in full |

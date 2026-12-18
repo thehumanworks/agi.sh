@@ -2,7 +2,7 @@
 
 Two-way notifications between AI agents and a person. An agent posts a notice or an ask to a channel, you answer on your iPhone, and subscribed agents are told through MCP Events that a response is ready to fetch.
 
-The spec and the task list are in [docs/spec.md](docs/spec.md). So far the repository holds the foundations: the contracts, the pure logic, the models and the gates.
+The spec and the task list are in [docs/spec.md](docs/spec.md). The [hostname proof](docs/proofs/P1.md) is live. It is not yet a notification service.
 
 ## Development
 
