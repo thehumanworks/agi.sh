@@ -114,7 +114,13 @@ function violations(output, properties) {
   return [];
 }
 
-const tail = (output) => output.trim().split("\n").slice(-25).join("\n");
+// The end of a run's output. A run that was stopped ends in a thread dump, which is long.
+const tail = (output) =>
+  output
+    .trim()
+    .split("\n")
+    .slice(output.includes("Stopped: no result") ? -400 : -25)
+    .join("\n");
 
 async function checkModel(model) {
   const problems = [];
