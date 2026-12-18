@@ -55,7 +55,7 @@ const limitsTable = [
   ["Button label", `${count(LIMITS.buttonLabelMaxLength)} characters`],
   ["Text answer", `${count(LIMITS.textAnswerMaxLength)} characters`],
   [
-    "Agent HTML (release 3)",
+    "Agent HTML (release 2)",
     `${LIMITS.agentHtmlMaxBytes / 1024} KiB, values ${LIMITS.agentHtmlValuesMaxBytes / 1024} KiB`,
   ],
   [

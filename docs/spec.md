@@ -1,11 +1,11 @@
-# Notify v1 spec: two-way notifications between agents and you
+# agi.sh v1 spec: two-way notifications between agents and you
 
 | | |
 | --- | --- |
 | Status | Agreed baseline, merged 18 December 2026. Changes arrive as pull requests. |
 | Date | 18 December 2026 |
 | Supersedes | The direction plan page, on the phone app and on sign-in |
-| Working name | Notify (the name is not settled) |
+| Name | agi.sh |
 
 ## 1. What we are building
 
@@ -14,7 +14,7 @@ An agent posts a message to a channel you own. The message is either a **notice*
 ```mermaid
 sequenceDiagram
     participant A as Agent
-    participant N as Notify on Cloudflare
+    participant N as agi.sh on Cloudflare
     participant P as Your iPhone
     A->>N: post_ask (channel, form)
     N-->>A: message_id
@@ -35,7 +35,7 @@ Agents that cannot receive events make one call, `wait_for_response`, that stays
 | 2 | Phone app | Rejected as a web app | Native iPhone app built with Expo (not Swift), latest Expo SDK, Liquid Glass, installed on your iPhone Air from an IPA. No App Store submission. |
 | 3 | Agent-written HTML in a sandbox, plus ready-made forms | Accepted | Ready-made forms first, sandboxed HTML as its own release (see assumption 2). |
 | 4 | MCP Events as the main return path, a wait call as fallback | Accepted | One event type, `ask.resolved`. One fallback tool, `wait_for_response`. |
-| 5 | Local terminal agents first, cloud agents second | Accepted | Claude Code and Pi in the first release. Codex cloud tasks in the second (see assumption 1). |
+| 5 | Local terminal agents first, cloud agents second | Accepted | Claude Code and Pi are built and proven first. Codex cloud tasks follow within the same first release (see assumption 1). |
 | 6 | Owner plus a token per agent | Rejected | No pasted tokens anywhere. Sign-in is OAuth through your Cloudflare Zero Trust organisation, and MCP clients register themselves. |
 | 7 | Built for you first, shaped for more users later | Accepted | A sign-in flow, no sign-up flow. Every record carries its owner. |
 | 8 | First release limited to agent asks and your answers | Accepted | You cannot start a conversation with an agent from the phone in v1. |
@@ -45,9 +45,9 @@ Agents that cannot receive events make one call, `wait_for_response`, that stays
 
 Correct any of these and only the task order changes, not the design.
 
-- **Assumption 1. Codex is release 2.** You accepted decision 5 under its original title, "local terminal agents first, cloud agents second". I read that as: Claude Code and Pi ship first, Codex events follow. If you meant Codex in the first release, phase X moves in front of phase A. Signed webhook delivery itself is in release 1 (decided 18 December 2026), so release 2 is only the Codex layer on top of it.
-- **Assumption 2. Agent-written HTML is release 3.** It is the riskiest surface (someone else's markup on your phone), so it gets its own threat model and release. It is independent of Codex and the two can swap.
-- **Assumption 3. "Notify" follows the ntfy idea** of channels you post to, with answers added. This was never confirmed.
+- **Assumption 1, settled. Codex is in release 1.** I first read decision 5 as putting Codex in a second release. On 18 December 2026 you moved webhook delivery, and then the Codex layer on top of it, into release 1. Local agents are still built and proven first, and phase X sits in front of phase A.
+- **Assumption 2. Agent-written HTML is release 2.** It is the riskiest surface (someone else's markup on your phone), so it gets its own threat model and release.
+- **Assumption 3. The product follows the ntfy idea** of channels you post to, with answers added. This was never confirmed.
 - **Assumption 4. Sign-in uses Cloudflare Access managed OAuth** on the service itself: Access is the OAuth server, clients register dynamically, and the Worker receives a signed identity assertion. Its documentation says it accepts private URL schemes for native apps, so the iPhone app uses the same flow. If a proof in phase P fails, the fallback is our own OAuth server in the Worker (`@cloudflare/workers-oauth-provider`) with Access as its identity provider.
 - **Assumption 5. Agents act as you.** With one owner and no per-agent tokens, every signed-in client has the owner's rights. A message can carry a self-declared `from` label ("Claude Code, repo x") for display only.
 - **Assumption 6. Push goes straight from the Worker to Apple's push service**, not through Expo's push service, to keep the moving parts on Cloudflare.
@@ -59,9 +59,8 @@ Correct any of these and only the task order changes, not the design.
 
 | Release | Contains | Phases |
 | --- | --- | --- |
-| 1 | Channels, notices, asks with ready-made forms, the iPhone app with push, stored responses, events over stream and poll for Claude Code and Pi, events by signed webhook for any HTTPS receiver, the wait fallback, the product webpage | F, P, C, S, M, W, A |
-| 2 | Codex cloud tasks: the Codex dialect and the plugin, on top of release 1's webhook delivery | X |
-| 3 | Agent-written HTML forms in a sandbox | H |
+| 1 | Channels, notices, asks with ready-made forms, the iPhone app with push, stored responses, events over stream and poll for Claude Code and Pi, events by signed webhook for any HTTPS receiver, Codex cloud tasks through a plugin, the wait fallback, the product webpage | F, P, C, S, M, W, X, A |
+| 2 | Agent-written HTML forms in a sandbox | H |
 
 ### In scope for v1
 
@@ -69,6 +68,7 @@ Correct any of these and only the task order changes, not the design.
 - Agent interface over MCP (Streamable HTTP). Phone interface over a small HTTPS API.
 - Sign-in through Cloudflare Zero Trust for agents and for the phone app.
 - Signed webhook delivery of `ask.resolved` to an HTTPS receiver that subscribes, with retries from a durable outbox.
+- Codex cloud tasks, through a plugin and those webhooks.
 - A public product webpage at `https://agi.thehuman.sh/`.
 
 ### Out of scope for v1
@@ -90,7 +90,7 @@ Correct any of these and only the task order changes, not the design.
 | Owner | The signed-in person. Identified by the subject of the Access identity assertion. |
 | Channel | A named stream of messages belonging to one owner, for example `deploys`. Created on first post. Can be muted or archived from the phone. |
 | Message | A notice or an ask, with a stable ID returned to the agent when it posts. |
-| Form | What an ask shows: approve or deny, a choice, short text, or (release 3) agent-written HTML. |
+| Form | What an ask shows: approve or deny, a choice, short text, or (release 2) agent-written HTML. |
 | Response | Your answer to an ask. Stored once, against the message ID, and never changed. |
 | Event | A record that an ask was resolved. Appended to the owner's event log and delivered to subscribers. |
 | Device | An iPhone registered to receive push notifications. |
@@ -136,7 +136,7 @@ These are the promises the system makes. Tests, models and proofs refer to them 
 | I8 | No read or write crosses owners. |
 | I9 | `wait_for_response` never misses an answer: if the ask is resolved before the call returns, the call returns that result, not `open`. |
 | I10 | A webhook delivery is attempted only for an active, unexpired subscription whose owner still has access. Every attempt for one event carries the same event ID. Attempts are bounded. |
-| I11 | Release 3. Agent-written HTML cannot make network requests, navigate, or read anything outside its own document. Its only output is one values object. |
+| I11 | Release 2. Agent-written HTML cannot make network requests, navigate, or read anything outside its own document. Its only output is one values object. |
 
 ### 4.4 Architecture
 
@@ -145,7 +145,7 @@ flowchart LR
     subgraph Agents
       CC[Claude Code]
       PI[Pi]
-      CX[Codex cloud task, release 2]
+      CX[Codex cloud task]
       WH[Webhook receiver]
     end
     subgraph Cloudflare
@@ -194,7 +194,7 @@ Ready-made forms:
 | `approve` | Optional button labels, `allow_comment` | Two buttons and an optional note | `{ decision: "approved" or "denied", comment? }` |
 | `choice` | 2 to 10 options of `{ id, label }`, `multiple` | A list to pick from | `{ selected: [id, ...] }` |
 | `text` | Optional `placeholder`, `multiline`, `max_length` | A text field | `{ text }` |
-| `html` (release 3) | HTML and a schema of expected values | The page in a sandbox | `{ values }` |
+| `html` (release 2) | HTML and a schema of expected values | The page in a sandbox | `{ values }` |
 
 The one event type:
 
@@ -247,7 +247,7 @@ The Worker signs a provider token with an Apple push key held as a Worker secret
 | Choice options | 2 to 10, each label up to 80 characters |
 | Button label | 24 characters |
 | Text answer | 2,000 characters |
-| Agent HTML (release 3) | 64 KiB, values 16 KiB |
+| Agent HTML (release 2) | 64 KiB, values 16 KiB |
 | Ask deadline | 24 hours by default, 7 days at most |
 | Posting rate | 60 messages a minute per owner |
 | Retention | 30 days |
@@ -269,12 +269,12 @@ The table above is generated from `packages/protocol/src/limits.ts`, which every
 
 - Every request under `/mcp` and `/api` must carry a valid Access identity assertion. The Worker checks signature, audience, issuer and expiry itself.
 - Every query is scoped to the owner from that assertion. The Durable Object is addressed by owner ID.
-- Message text from agents is displayed as plain text. No markup is interpreted outside the release 3 sandbox.
+- Message text from agents is displayed as plain text. No markup is interpreted outside the release 2 sandbox.
 - Event payloads carry identifiers only.
 - Logs never contain message bodies, answers, tokens or push keys.
 - Secrets live in Doppler and in Worker secrets, never in the repository.
 - Webhook destinations must be HTTPS, public, verified by a signed challenge, and are never followed through redirects.
-- Agent HTML (release 3) follows I11.
+- Agent HTML (release 2) follows I11.
 
 ## 5. Engineering requirements
 
@@ -292,7 +292,7 @@ formal/tla         TLA+ models, their configurations and their seeded mistakes
 nix/               The project definition: tools, tasks and git hooks
 rules/             Structural rules (ast-grep) and their tests
 scripts/           The checks the tasks run
-plugins/codex      Codex plugin (release 2)
+plugins/codex      Codex plugin
 proofs/            Throwaway code for phase P
 docs/              This spec, decision records, runbooks, proof evidence
 ```
@@ -405,7 +405,7 @@ Property catalogue:
 | PBT-13 | A subscription ID is deterministic and unaffected by argument key order. Subscribe is an upsert. Unsubscribe is idempotent. | Stateful | I10 |
 | PBT-14 | Sign then verify succeeds and agrees with the `standardwebhooks` library. Any change to ID, timestamp or body fails. | Differential | I10 |
 | PBT-15 | For any failure pattern: attempts stay within the maximum, delays never shrink, the event ID is constant, and nothing is sent after a 410, a 413, an unsubscribe or expiry. | Stateful | I10 |
-| PBT-16 | Release 3. The fixed prelude with the content policy is always a prefix of the wrapped document and agent bytes appear once, after it. Values are accepted exactly when they match the declared fields and size. | Plain | I11 |
+| PBT-16 | Release 2. The fixed prelude with the content policy is always a prefix of the wrapped document and agent bytes appear once, after it. Values are accepted exactly when they match the declared fields and size. | Plain | I11 |
 
 ### 5.8 Formal verification
 
@@ -465,7 +465,7 @@ Nothing about how the agent harnesses behave has been tested first-hand. Phase P
 | 5 | The owner's email address for sign-in | P2 | Given. Kept out of this repository. |
 | 6 | Claude Code v2.1.345 or later on a paid plan, and Pi with `pi-mcp-events` | P4, P5, A2, A3 | Needed at P4 |
 | 7 | About ten minutes at each task marked **Needs you** | P, S12, M, A | As they come up |
-| 8 | Release 2 only: a ChatGPT workspace with cloud tasks where you can add a plugin | X1, X4 | Needed at X1 |
+| 8 | A ChatGPT workspace with cloud tasks where you can add a plugin | X1, X4 | Needed at X1 |
 
 ## 8. Tasks
 
@@ -480,14 +480,17 @@ flowchart LR
     C --> S
     P --> M[M iPhone app]
     S --> M
+    P --> X[X Codex events]
+    S --> X
+    M --> X
     S --> A[A Acceptance]
     M --> A
     W --> A
-    A --> X[X Codex events]
+    X --> A
     A --> H[H HTML forms]
 ```
 
-P, C and W can run side by side once F is in. S and M wait for the proof review (P9). A task marked **Needs you** needs you at a keyboard or with the phone in your hand for a few minutes; everything else can be done and checked without you.
+P, C and W can run side by side once F is in. S and M wait for the proof review (P9). In phase X the proof (X1) runs with the other proofs, the rest follows webhook delivery (S17 to S20), and its acceptance (X4) comes before release 1 (A6). A task marked **Needs you** needs you at a keyboard or with the phone in your hand for a few minutes; everything else can be done and checked without you.
 
 ### Phase F: foundations
 
@@ -591,7 +594,7 @@ All of this is pure code in `packages/core` and `packages/protocol`, runnable un
 
 **C3. Form and response validation**
 - Depends on: C1
-- Do: `validateForm` and `validateResponse` for the three ready-made forms.
+- Do: for the three ready-made forms, the `Form` schema decides whether a form is valid and `validateResponse` decides whether a response answers it.
 - Verify: PBT-2 passes.
 
 **C4. TLA+ model of the ask lifecycle**
@@ -601,7 +604,7 @@ All of this is pure code in `packages/core` and `packages/protocol`, runnable un
 
 **C5. Ask state machine**
 - Depends on: C2, C3, C4
-- Do: a pure `transition(state, operation)` returning the new state and its effects (store the response, append the event, schedule the push), with idempotency keys.
+- Do: a pure `transition(state, operation)` returning the new state and its effects (store the response, append the event), with idempotency keys.
 - Verify: PBT-3 passes. A unit table covers every pair of state and operation.
 
 **C6. Storage**
@@ -810,6 +813,28 @@ All of this is pure code in `packages/core` and `packages/protocol`, runnable un
 - Do: live at `https://agi.thehuman.sh/`, public, with `robots.txt`, a sitemap and security headers.
 - Verify: `curl -sI https://agi.thehuman.sh/` returns 200 with the headers. `curl -si https://agi.thehuman.sh/mcp` still returns 401. Lighthouse against production meets W4.
 
+### Phase X: Codex events
+
+**X1. Codex proof** (Needs you)
+- Depends on: P3. Run it alongside the other proofs.
+- Do: package the toy server as a plugin, have a cloud task subscribe, deliver a signed webhook by hand.
+- Verify: the server log shows the subscribe, the callback verification and a delivery acknowledged with a 2xx. The task transcript shows it reacted, 3 times out of 3. Differences from the final events specification are written down. If it fails for reasons on OpenAI's side, the Codex layer leaves release 1, the rest of the release goes ahead without it, and that is recorded.
+
+**X2. Codex dialect**
+- Depends on: X1, S17
+- Do: advertise events and accept requests in the shapes OpenAI documents, and send no gap or terminated messages to that client.
+- Verify: `task e2e-codex-dialect` replays the request and response examples from OpenAI's documentation as fixtures and passes.
+
+**X3. Plugin**
+- Depends on: X2, S20
+- Do: the plugin manifest and install steps in `plugins/codex`, with sign-in through Access.
+- Verify: the plugin page lists the tools and `ask.resolved`. Screenshot in `docs/proofs/X3.md`.
+
+**X4. Codex acceptance** (Needs you)
+- Depends on: X3, M9
+- Do: a cloud task subscribes, you answer on the phone, the task reacts and fetches by ID.
+- Verify: 3 runs out of 3. Stopping monitoring stops delivery: the log shows the unsubscribe and no later attempt. Matrix and page updated.
+
 ### Phase A: acceptance and release 1
 
 **A1. Scripted full loop**
@@ -838,33 +863,11 @@ All of this is pure code in `packages/core` and `packages/protocol`, runnable un
 - Verify: `task e2e-security --env staging` exits 0, and every threat row links to its test.
 
 **A6. Release 1**
-- Depends on: A2 to A5, W5
+- Depends on: A2 to A5, W5, X4
 - Do: update the support matrix and the page from the proofs. Tag `v1.0.0`. Deploy to production.
 - Verify: `task e2e-loop --env production` passes, the product page is live, and the rollback runbook has been rehearsed.
 
-### Phase X: Codex events (release 2)
-
-**X1. Codex proof** (Needs you)
-- Depends on: P3. Can be run early as cheap insurance; release 1 does not wait for it.
-- Do: package the toy server as a plugin, have a cloud task subscribe, deliver a signed webhook by hand.
-- Verify: the server log shows the subscribe, the callback verification and a delivery acknowledged with a 2xx. The task transcript shows it reacted, 3 times out of 3. Differences from the final events specification are written down. If it fails for reasons on OpenAI's side, release 2 stops here and that is recorded.
-
-**X2. Codex dialect**
-- Depends on: X1, S17
-- Do: advertise events and accept requests in the shapes OpenAI documents, and send no gap or terminated messages to that client.
-- Verify: `task e2e-codex-dialect` replays the request and response examples from OpenAI's documentation as fixtures and passes.
-
-**X3. Plugin**
-- Depends on: X2, S20
-- Do: the plugin manifest and install steps in `plugins/codex`, with sign-in through Access.
-- Verify: the plugin page lists the tools and `ask.resolved`. Screenshot in `docs/proofs/X3.md`.
-
-**X4. Codex acceptance** (Needs you)
-- Depends on: X3
-- Do: a cloud task subscribes, you answer on the phone, the task reacts and fetches by ID.
-- Verify: 3 runs out of 3. Stopping monitoring stops delivery: the log shows the unsubscribe and no later attempt. Matrix and page updated.
-
-### Phase H: agent-written HTML forms (release 3)
+### Phase H: agent-written HTML forms (release 2)
 
 **H1. Threat model and design note**
 - Depends on: A6
@@ -904,8 +907,8 @@ All of this is pure code in `packages/core` and `packages/protocol`, runnable un
 | An agent that has exited cannot be woken | The response stays stored and `get_response` or `list_messages` finds it later. The product page says so plainly. |
 | The platform cuts long-lived streams | Subscribers resume from a cursor. That path is modelled (TLA-2) and tested (PBT-6, S9). |
 | Access managed OAuth may not scope to paths, or a client may not complete it | P2 and P8 find out first. Fallbacks: a sibling hostname, or our own OAuth server backed by Access. |
-| Codex depends on OpenAI's side, where custom plugin subscriptions have open bug reports | It is release 2, behind its own proof (X1). Release 1 does not depend on it. |
-| Webhook delivery ships in release 1 before its main consumer, Codex, exists | It follows the Standard Webhooks format, and acceptance (A1) drives it with a scripted receiver that verifies with the reference library. X1 can run early to compare against a real Codex delivery. |
+| Codex depends on OpenAI's side, where custom plugin subscriptions have open bug reports | It sits behind its own proof (X1). If the proof fails on OpenAI's side, the Codex layer leaves release 1 and the rest ships without it. |
+| Webhook delivery is written before a real Codex delivery has been seen | It follows the Standard Webhooks format, acceptance (A1) drives it with a scripted receiver that verifies with the reference library, and X1 runs early to compare against a real Codex delivery. |
 | Push cannot be exercised in local development | A fake push endpoint in tests, and a real phone check on staging (S12) |
 | The ad hoc profile expires and only registered devices can install | The install runbook (M9) covers renewal |
 | A looping agent floods the phone | Rate limit, channel mute, collapse IDs |
@@ -915,14 +918,15 @@ All of this is pure code in `packages/core` and `packages/protocol`, runnable un
 
 ## 10. Open questions
 
-1. Is the name Notify, or something else? It appears in the app, the page and the bundle ID.
-2. Webhook delivery is in release 1. Should the Codex layer (phase X) move in as well (see assumption 1)?
+None.
 
 Answered on 18 December 2026:
 
 - You have a paid Apple Developer membership.
 - Expo's cloud build is fine for producing the IPA.
-- Signed webhook delivery and its outbox are part of release 1.
+- The product is called agi.sh.
+- Signed webhook delivery, its outbox and the Codex layer on top of it are part of release 1.
+- Expo cloud builds can be started without asking. If the account's included builds run out, I ask and you pay.
 - Lean is not used. TLC and the tests cover the ask table exhaustively, and a paging proof would be about a Lean model, not the SQL.
 - The owner is the email address you use with Zero Trust, signing in with a one-time PIN.
 - The repository is public on GitHub, so the product page can link to it and nothing private may be committed.
