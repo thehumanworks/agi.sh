@@ -40,9 +40,12 @@ let
     root="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
     cd "$root"
 
+    # Install when the lockfile is newer than the last install. pnpm leaves its
+    # own marker untouched when nothing changed, so the marker is touched here.
     ensure_deps() {
       if [ ! -f node_modules/.modules.yaml ] || [ pnpm-lock.yaml -nt node_modules/.modules.yaml ]; then
         pnpm install --frozen-lockfile
+        touch node_modules/.modules.yaml
       fi
     }
   '';

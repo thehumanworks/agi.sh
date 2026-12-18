@@ -63,18 +63,18 @@
   };
 
   generate = self: {
-    description = "Regenerate what is derived from the contracts: JSON Schema, the TLA+ ask table, parts of the spec";
+    description = "Regenerate what restates the code: the TLA+ ask table and two parts of the spec";
     text = ''
       ensure_deps
-      node packages/protocol/scripts/generate.mjs
+      node scripts/generate.mjs
     '';
   };
 
   generated = self: {
-    description = "Check that the generated files match the contracts they come from";
+    description = "Check that the generated files match the code they come from";
     text = ''
       ensure_deps
-      node packages/protocol/scripts/generate.mjs --check
+      node scripts/generate.mjs --check
     '';
   };
 
@@ -181,7 +181,7 @@
 
       sed -i.bak 's/titleMaxLength: 120,/titleMaxLength: 121,/' packages/protocol/src/limits.ts
       rm -f packages/protocol/src/limits.ts.bak
-      expect_fail "a contract changed without regenerating" "tools.json is out of date" ${self.generated}/bin/agi-generated
+      expect_fail "a limit changed without regenerating" "docs/spec.md is out of date" ${self.generated}/bin/agi-generated
       restore
 
       # The chain from the code to the model: a wrong move in the code's table

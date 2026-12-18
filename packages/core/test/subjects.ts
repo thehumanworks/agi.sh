@@ -23,7 +23,7 @@ export const MUTANTS = {
     subjects: { createId: mutants.createIdRandomFirst },
   },
   "schema-loose-title": {
-    kills: "PBT-17",
+    kills: "PBT-4",
     subjects: { postAskInput: mutants.postAskInputLooseTitle },
   },
   "filter-ignores-message-id": {

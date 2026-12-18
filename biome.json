@@ -5,7 +5,6 @@
     "includes": [
       "**",
       "!**/__snapshots__",
-      "!**/schema/*.json",
       "!flake.lock",
       "!pnpm-lock.yaml",
       "!pnpm-workspace.yaml",

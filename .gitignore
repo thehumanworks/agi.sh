@@ -21,5 +21,4 @@ result-*
 # Property testing and formal tools
 .hegel/
 .vitest/
-.lake/
 states/

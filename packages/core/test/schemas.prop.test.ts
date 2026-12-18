@@ -25,7 +25,7 @@ import {
 } from "./generators.ts";
 import { matchesSubscription, postAskInput } from "./subjects.ts";
 
-test("PBT-17 a channel name is accepted exactly when it fits the rule in 4.9", () =>
+test("PBT-4 a channel name is accepted exactly when it fits the rule in 4.9", () =>
   hegel.test((tc) => {
     const name = tc.draw(gs.oneOf(channelNames, gs.text({ maxSize: 60 })), "name");
     const fits =
@@ -37,7 +37,7 @@ test("PBT-17 a channel name is accepted exactly when it fits the rule in 4.9", (
     }
   }));
 
-test("PBT-17 the title limit in 4.9 is exact", () =>
+test("PBT-4 the title limit in 4.9 is exact", () =>
   hegel.test((tc) => {
     const length = tc.draw(
       gs.integers({ minValue: 0, maxValue: LIMITS.titleMaxLength + 5 }),
@@ -49,7 +49,7 @@ test("PBT-17 the title limit in 4.9 is exact", () =>
     }
   }));
 
-test("PBT-17 every valid post_ask input is accepted unchanged", () =>
+test("PBT-4 every valid post_ask input is accepted unchanged", () =>
   hegel.test((tc) => {
     const input = tc.draw(postAskInputs, "input");
     const parsed = postAskInput.safeParse(input);
@@ -59,14 +59,14 @@ test("PBT-17 every valid post_ask input is accepted unchanged", () =>
     }
   }));
 
-test("PBT-17 a post_ask input broken in one way is refused", () =>
+test("PBT-4 a post_ask input broken in one way is refused", () =>
   hegel.test((tc) => {
     const valid = tc.draw(postAskInputs, "valid");
     const broken = tc.draw(brokenPostAskInputs(valid), "broken");
     if (postAskInput.safeParse(broken).success) throw new Error("accepted a broken input");
   }));
 
-test("PBT-17 no schema throws, whatever it is given", () =>
+test("PBT-4 no schema throws, whatever it is given", () =>
   hegel.test((tc) => {
     const anything = tc.draw(jsonValues(), "anything");
     for (const name of TOOL_NAMES) {
@@ -81,7 +81,7 @@ test("PBT-17 no schema throws, whatever it is given", () =>
     Problem.safeParse(anything);
   }));
 
-test("PBT-17 I3 an ask is valid exactly when it has a response and is answered, or neither", () =>
+test("PBT-4 I3 an ask is valid exactly when it has a response and is answered, or neither", () =>
   hegel.test((tc) => {
     const form = tc.draw(forms, "form");
     const status = tc.draw(gs.sampledFrom(["open", ...ASK_FINAL_STATES] as const), "status");

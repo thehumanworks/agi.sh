@@ -1,6 +1,6 @@
 // Structural rules for docs/spec.md, so the task list cannot rot:
 // every task has its three parts, every dependency exists, the dependency
-// graph has no cycle, and every property, model and proof in the catalogues
+// graph has no cycle, and every property and model in the catalogues
 // is used by at least one task. Property tests and models may only name
 // properties and invariants the spec defines, and the documents may only name
 // commands the flake defines.
@@ -68,7 +68,7 @@ if (start < 0 || end < 0) {
   problems.push('sections "## 8. Tasks" and "## 9. Risks" must both exist');
 } else {
   const taskText = spec.slice(start, end);
-  for (const prefix of ["PBT", "TLA", "LEAN"]) {
+  for (const prefix of ["PBT", "TLA"]) {
     const defined = new Set(
       [...spec.matchAll(new RegExp(`^\\| (${prefix}-\\d+) \\|`, "gm"))].map((m) => m[1]),
     );
