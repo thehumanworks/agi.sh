@@ -15,6 +15,24 @@ const migrations = [
       CHECK ((status IS 'answered') = (response_key IS NOT NULL))
     ) STRICT`);
   },
+  (sql: Sql) => {
+    sql.exec(`CREATE TABLE event_heads (
+      owner TEXT PRIMARY KEY,
+      last_position INTEGER NOT NULL CHECK (last_position BETWEEN 1 AND ${Number.MAX_SAFE_INTEGER})
+    ) STRICT`);
+    sql.exec(`CREATE TABLE events (
+      owner TEXT NOT NULL,
+      position INTEGER NOT NULL,
+      id TEXT NOT NULL,
+      message_id TEXT NOT NULL,
+      channel TEXT NOT NULL,
+      outcome TEXT NOT NULL CHECK (outcome IN ('answered', 'expired', 'cancelled')),
+      PRIMARY KEY (owner, position),
+      UNIQUE (owner, id),
+      UNIQUE (owner, message_id)
+    ) STRICT`);
+    sql.exec("CREATE INDEX events_by_channel ON events (owner, channel, position)");
+  },
 ];
 
 export function migrate(sql: Sql): void {

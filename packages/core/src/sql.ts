@@ -20,8 +20,16 @@ export function nodeSql(database: {
   prepare(statement: string): { all(...bindings: Binding[]): Rows };
   exec(statement: string): void;
 }): Sql {
+  const statements = new Map<string, ReturnType<typeof database.prepare>>();
   return {
-    exec: (statement, ...bindings) => database.prepare(statement).all(...bindings),
+    exec(statement, ...bindings) {
+      let prepared = statements.get(statement);
+      if (!prepared) {
+        prepared = database.prepare(statement);
+        statements.set(statement, prepared);
+      }
+      return prepared.all(...bindings);
+    },
     transactionSync(run) {
       database.exec("BEGIN IMMEDIATE");
       try {
