@@ -1,6 +1,6 @@
 ---------------------------- MODULE WebhookOutbox ----------------------------
 (***************************************************************************)
-(* TLA-3 (release 2). Delivering events to one webhook subscription.       *)
+(* TLA-3. Delivering events to one webhook subscription.                   *)
 (*                                                                         *)
 (* Actors: the service, which keeps an outbox row per event and sends      *)
 (* each with retries. The receiver, which answers a request with success,  *)
