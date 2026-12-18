@@ -1,0 +1,24 @@
+id: workflow-actions-pinned
+valid:
+  - |
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+  - |
+    steps:
+      - uses: ./.github/actions/local
+  - |
+    steps:
+      - run: echo "uses: nothing@v1"
+invalid:
+  - |
+    steps:
+      - uses: actions/checkout@v7
+  - |
+    steps:
+      - uses: actions/checkout@main
+  - |
+    steps:
+      - uses: actions/checkout
+  - |
+    steps:
+      - uses: actions/checkout@3d3c42e

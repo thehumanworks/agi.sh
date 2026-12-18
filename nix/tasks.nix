@@ -63,7 +63,7 @@
   };
 
   generate = self: {
-    description = "Regenerate the files derived from the contracts (JSON Schema, the TLA+ ask table)";
+    description = "Regenerate what is derived from the contracts: JSON Schema, the TLA+ ask table, parts of the spec";
     text = ''
       ensure_deps
       node packages/protocol/scripts/generate.mjs
@@ -87,15 +87,16 @@
   };
 
   lint = self: {
-    description = "Check formatting and lint rules (Biome, nixfmt)";
+    description = "Check formatting and lint rules (Biome, nixfmt, actionlint)";
     text = ''
       biome ci --colors=off .
       find . -name '*.nix' -not -path './node_modules/*' -print0 | xargs -0 nixfmt --check
+      actionlint
     '';
   };
 
   rules = self: {
-    description = "Check the structural rules (ast-grep) and the spec's own structure";
+    description = "Check the structural rules (ast-grep), and the spec's structure, names and commands";
     text = ''
       for rule in rules/ast-grep/*.yml; do
         id="$(basename "$rule" .yml)"
@@ -105,7 +106,8 @@
         fi
       done
       ast-grep test
-      ast-grep scan
+      # Hidden directories are skipped unless named.
+      ast-grep scan . .github
       node scripts/check-spec.mjs
     '';
   };
@@ -156,6 +158,16 @@
       sed -i.bak '/^- Verify: on a clean clone/d' docs/spec.md
       rm -f docs/spec.md.bak
       expect_fail "a spec task with no Verify line" "spec: F1" ${self.rules}/bin/agi-rules
+      restore
+
+      sed -i.bak 's/^task check /task chekc /' README.md
+      rm -f README.md.bak
+      expect_fail "a document naming a command that does not exist" "chekc" ${self.rules}/bin/agi-rules
+      restore
+
+      sed -i.bak 's/^      - uses: actions\/checkout@[0-9a-f]* # \(v[0-9.]*\)$/      - uses: actions\/checkout@\1/' .github/workflows/ci.yml
+      rm -f .github/workflows/ci.yml.bak
+      expect_fail "a workflow action pinned to a tag" "workflow-actions-pinned" ${self.rules}/bin/agi-rules
       restore
 
       # The copy borrows the installed dependencies, so the gates that run code work in it.

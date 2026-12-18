@@ -1,0 +1,42 @@
+id: workflow-actions-pinned
+snapshots:
+  "steps:\n  - uses: actions/checkout\n":
+    labels:
+    - source: "uses: actions/checkout"
+      style: primary
+      start: 11
+      end: 33
+    - source: uses
+      style: secondary
+      start: 11
+      end: 15
+  "steps:\n  - uses: actions/checkout@3d3c42e\n":
+    labels:
+    - source: "uses: actions/checkout@3d3c42e"
+      style: primary
+      start: 11
+      end: 41
+    - source: uses
+      style: secondary
+      start: 11
+      end: 15
+  "steps:\n  - uses: actions/checkout@main\n":
+    labels:
+    - source: "uses: actions/checkout@main"
+      style: primary
+      start: 11
+      end: 38
+    - source: uses
+      style: secondary
+      start: 11
+      end: 15
+  "steps:\n  - uses: actions/checkout@v7\n":
+    labels:
+    - source: "uses: actions/checkout@v7"
+      style: primary
+      start: 11
+      end: 36
+    - source: uses
+      style: secondary
+      start: 11
+      end: 15

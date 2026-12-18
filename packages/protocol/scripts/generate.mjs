@@ -1,6 +1,6 @@
 // Writes the files that are derived from the contracts in src/, or with
-// --check reports the ones that are out of date. The schemas and the ask
-// table in src/ are the definition; nothing generated is edited by hand.
+// --check reports the ones that are out of date. The schemas, the limits and
+// the ask table in src/ are the definition; nothing generated is edited by hand.
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -100,6 +100,76 @@ outputs.set(
     "=".repeat(77),
     "",
   ].join("\n"),
+);
+
+// The parts of the spec that restate the code are written from the code.
+function withBlock(text, name, body) {
+  const open = `<!-- generated:${name} -->`;
+  const close = `<!-- /generated:${name} -->`;
+  const start = text.indexOf(open);
+  const end = text.indexOf(close);
+  if (start < 0 || end < start) {
+    throw new Error(`docs/spec.md needs the markers ${open} and ${close}, in that order`);
+  }
+  return `${text.slice(0, start + open.length)}\n\n${body}\n\n${text.slice(end)}`;
+}
+
+const count = (n) => new Intl.NumberFormat("en-US").format(n);
+const { LIMITS } = protocol;
+const limitRows = [
+  ["Channel name", `Matches \`${LIMITS.channelName.pattern.source}\``],
+  ["Title", `${count(LIMITS.titleMaxLength)} characters`],
+  ["Body", `${count(LIMITS.bodyMaxLength)} characters, shown as plain text`],
+  ["Sender label", `${count(LIMITS.fromLabelMaxLength)} characters`],
+  [
+    "Choice options",
+    `${LIMITS.choiceOptions.min} to ${LIMITS.choiceOptions.max}, each label up to ${count(LIMITS.optionLabelMaxLength)} characters`,
+  ],
+  ["Button label", `${count(LIMITS.buttonLabelMaxLength)} characters`],
+  ["Text answer", `${count(LIMITS.textAnswerMaxLength)} characters`],
+  [
+    "Agent HTML (release 3)",
+    `${LIMITS.agentHtmlMaxBytes / 1024} KiB, values ${LIMITS.agentHtmlValuesMaxBytes / 1024} KiB`,
+  ],
+  [
+    "Ask deadline",
+    `${LIMITS.askDeadlineSeconds.default / 3600} hours by default, ${LIMITS.askDeadlineSeconds.max / 86_400} days at most`,
+  ],
+  ["Posting rate", `${count(LIMITS.postsPerMinutePerOwner)} messages a minute per owner`],
+  ["Retention", `${count(LIMITS.retentionDays)} days`],
+  [
+    "Wait call",
+    `Holds ${LIMITS.waitSeconds.default} seconds by default and ${count(LIMITS.waitSeconds.max)} at most. The upper bound is provisional until the phase P measurements`,
+  ],
+  [
+    "List page",
+    `${LIMITS.listPageSize.default} messages by default, ${LIMITS.listPageSize.max} at most`,
+  ],
+  ["Idempotency key", `Matches \`${LIMITS.idempotencyKey.pattern.source}\``],
+];
+const limitsTable = [
+  "| Limit | Value |",
+  "| --- | --- |",
+  ...limitRows.map(([limit, value]) => `| ${limit} | ${value} |`),
+].join("\n");
+
+const stateDiagram = [
+  "```mermaid",
+  "stateDiagram-v2",
+  `    [*] --> ${protocol.ASK_INITIAL_STATE}`,
+  ...protocol.ASK_TRANSITIONS.map((row) => `    ${row.from} --> ${row.to}: ${row.operation}`),
+  ...protocol.ASK_FINAL_STATES.map((state) => `    ${state} --> [*]`),
+  "```",
+].join("\n");
+
+const specPath = "docs/spec.md";
+outputs.set(
+  specPath,
+  withBlock(
+    withBlock(readFileSync(join(root, specPath), "utf8"), "ask-states", stateDiagram),
+    "limits",
+    limitsTable,
+  ),
 );
 
 const stale = [];

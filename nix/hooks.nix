@@ -46,7 +46,14 @@ in
     enable = true;
     name = "ast-grep: structural rules";
     entry = "${astGrep} scan";
-    files = "\\.(ts|tsx|json)$";
+    files = "\\.(ts|tsx|json|yml|yaml)$";
+  };
+
+  workflows = {
+    enable = true;
+    name = "actionlint: workflows";
+    entry = lib.getExe pkgs.actionlint;
+    files = "^\\.github/workflows/";
   };
 
   rule-tests = {
@@ -59,9 +66,9 @@ in
 
   spec-structure = {
     enable = true;
-    name = "spec: task structure";
+    name = "spec: structure, names and commands";
     entry = "${lib.getExe pkgs.nodejs_24} scripts/check-spec.mjs";
-    files = "^(docs/spec\\.md|scripts/check-spec\\.mjs|.*\\.prop\\.test\\.tsx?|formal/tla/.*)$";
+    files = "^(docs/spec\\.md|README\\.md|AGENTS\\.md|nix/tasks\\.nix|scripts/check-spec\\.mjs|.*\\.prop\\.test\\.tsx?|formal/tla/.*)$";
     pass_filenames = false;
   };
 
