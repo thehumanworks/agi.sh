@@ -16,10 +16,36 @@ import {
   type AskSnapshot,
   type AskStep,
   createId,
+  createStore,
+  type Sql,
+  type Store,
   transition,
   type Validation,
   validateResponse,
 } from "../src/index.ts";
+
+export function storeIgnoresOwner(sql: Sql): Store {
+  return createStore(sql, "shared");
+}
+
+export function storeMovesChannel(sql: Sql, owner: string): Store {
+  const store = createStore(sql, owner);
+  return {
+    ...store,
+    post(message) {
+      const inserted = store.post(message);
+      if (!inserted) {
+        sql.exec(
+          "UPDATE messages SET channel = ? WHERE owner = ? AND id = ?",
+          message.channel,
+          owner,
+          message.id,
+        );
+      }
+      return inserted;
+    },
+  };
+}
 
 /** Bug: an answer overwrites an ask that is already final. */
 export function transitionOverwrites(ask: AskSnapshot, command: AskCommand): AskStep {
