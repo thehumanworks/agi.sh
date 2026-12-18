@@ -1,0 +1,20 @@
+id: ts-suppression-needs-reason
+snapshots:
+  "// @ts-expect-error\ncall(extra);\n":
+    labels:
+    - source: // @ts-expect-error
+      style: primary
+      start: 0
+      end: 19
+  "// @ts-ignore\ncall(extra);\n":
+    labels:
+    - source: // @ts-ignore
+      style: primary
+      start: 0
+      end: 13
+  "// @ts-nocheck\ncall(extra);\n":
+    labels:
+    - source: // @ts-nocheck
+      style: primary
+      start: 0
+      end: 14

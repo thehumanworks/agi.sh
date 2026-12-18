@@ -1,0 +1,20 @@
+id: core-no-ambient-time
+snapshots:
+  "const at = new Date().toISOString();\n":
+    labels:
+    - source: new Date()
+      style: primary
+      start: 11
+      end: 21
+  "const now = Date.now();\n":
+    labels:
+    - source: Date.now()
+      style: primary
+      start: 12
+      end: 22
+  "const t = performance.now();\n":
+    labels:
+    - source: performance.now()
+      style: primary
+      start: 10
+      end: 27

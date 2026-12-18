@@ -1,0 +1,13 @@
+id: prop-test-uses-hegel
+valid:
+  - |
+    import { test } from "vitest";
+    import * as hegel from "@hegeldev/hegel";
+    test("I2", () => hegel.test(() => {}));
+  - |
+    import * as gs from "@hegeldev/hegel/generators";
+    export const ids = gs.integers();
+invalid:
+  - |
+    import { test } from "vitest";
+    test("I2", () => {});

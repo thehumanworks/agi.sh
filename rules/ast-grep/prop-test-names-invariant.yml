@@ -1,0 +1,16 @@
+id: prop-test-names-invariant
+language: TypeScript
+severity: error
+message: A property test's title must name what it checks, such as "I3" or "PBT-2".
+note: |
+  Every property is tied to a numbered invariant or catalogue entry (spec 5.7, rule 1).
+files:
+  - "**/*.prop.test.ts"
+rule:
+  any:
+    - pattern: test($TITLE, $$$REST)
+    - pattern: it($TITLE, $$$REST)
+constraints:
+  TITLE:
+    not:
+      regex: \b(I\d+|PBT-\d+)\b

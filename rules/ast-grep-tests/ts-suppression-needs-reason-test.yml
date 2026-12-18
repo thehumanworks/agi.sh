@@ -1,0 +1,18 @@
+id: ts-suppression-needs-reason
+valid:
+  - |
+    // @ts-expect-error the SDK types omit this field until 2.7
+    call(extra);
+  - |
+    // an ordinary comment
+    call(extra);
+invalid:
+  - |
+    // @ts-ignore
+    call(extra);
+  - |
+    // @ts-expect-error
+    call(extra);
+  - |
+    // @ts-nocheck
+    call(extra);

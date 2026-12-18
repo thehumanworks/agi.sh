@@ -1,0 +1,14 @@
+id: core-no-ambient-time
+language: TypeScript
+severity: error
+message: Do not read the clock in the pure packages. Take the time as an argument.
+note: |
+  Time is passed in so that property tests and models control it (spec 5.7, rule 7).
+files:
+  - packages/core/src/**
+  - packages/protocol/src/**
+rule:
+  any:
+    - pattern: Date.now()
+    - pattern: new Date()
+    - pattern: performance.now()

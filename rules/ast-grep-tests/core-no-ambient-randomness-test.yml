@@ -1,0 +1,13 @@
+id: core-no-ambient-randomness
+valid:
+  - |
+    const id = createId("msg", nowMs, randomBytes);
+  - |
+    const pick = random.next();
+invalid:
+  - |
+    const pick = Math.random();
+  - |
+    const id = crypto.randomUUID();
+  - |
+    crypto.getRandomValues(buffer);

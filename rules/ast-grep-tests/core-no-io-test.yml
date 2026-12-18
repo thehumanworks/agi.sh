@@ -1,0 +1,17 @@
+id: core-no-io
+valid:
+  - |
+    const next = { state, effects };
+  - |
+    const fetched = store.fetchOne(id);
+invalid:
+  - |
+    const res = await fetch(url);
+  - |
+    setTimeout(retry, 1000);
+  - |
+    setInterval(tick, 1000);
+  - |
+    const key = process.env.APNS_KEY;
+  - |
+    console.log(message.body);

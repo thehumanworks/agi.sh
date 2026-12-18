@@ -11,8 +11,12 @@ let
     pkgs.git
     pkgs.jq
     pkgs.nixfmt
+    pkgs.biome
+    pkgs.ast-grep
     pkgs.coreutils
     pkgs.findutils
+    pkgs.gnutar
+    pkgs.gnused
   ];
 
   taskDefs = import ./tasks.nix { inherit pkgs lib; };

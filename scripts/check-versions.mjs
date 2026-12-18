@@ -13,7 +13,9 @@ const nodeMajor = process.versions.node.split(".")[0];
 
 const problems = [];
 if (pkg.packageManager !== `pnpm@${pnpmVersion}`) {
-  problems.push(`package.json packageManager is "${pkg.packageManager}" but pnpm on PATH is ${pnpmVersion}`);
+  problems.push(
+    `package.json packageManager is "${pkg.packageManager}" but pnpm on PATH is ${pnpmVersion}`,
+  );
 }
 if (nvmrc !== nodeMajor) {
   problems.push(`.nvmrc says ${nvmrc} but node on PATH is ${process.versions.node}`);

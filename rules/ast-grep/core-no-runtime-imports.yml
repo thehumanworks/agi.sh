@@ -1,0 +1,18 @@
+id: core-no-runtime-imports
+language: TypeScript
+severity: error
+message: The pure packages must not import a runtime, and use static imports only. Take what you need as an argument.
+note: |
+  packages/core and packages/protocol run under Node and inside a Worker, and are
+  what the property tests and the TLA+ models describe (spec 4.4 and 5.3).
+files:
+  - packages/core/src/**
+  - packages/protocol/src/**
+rule:
+  any:
+    - kind: import_statement
+      has:
+        field: source
+        regex: ^['"](cloudflare:|node:|(fs|path|os|crypto|child_process|http|https|net|tls|stream|util|events|buffer|worker_threads|async_hooks|zlib)['"/]|agents['"/]|@cloudflare/|wrangler['"/]|hono['"/]|expo|react)
+    - pattern: import($SRC)
+    - pattern: require($SRC)

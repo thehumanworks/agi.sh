@@ -1,0 +1,112 @@
+id: exact-dependency-versions
+snapshots:
+  "{ \"dependencies\": { \"left-pad\": \"latest\" } }\n":
+    labels:
+    - source: "\"left-pad\": \"latest\""
+      style: primary
+      start: 20
+      end: 40
+    - source: "\"dependencies\""
+      style: secondary
+      start: 2
+      end: 16
+    - source: "\"dependencies\": { \"left-pad\": \"latest\" }"
+      style: secondary
+      start: 2
+      end: 42
+    - source: "{ \"left-pad\": \"latest\" }"
+      style: secondary
+      start: 18
+      end: 42
+    - source: "\"latest\""
+      style: secondary
+      start: 32
+      end: 40
+  "{ \"dependencies\": { \"zod\": \"^4.1.0\" } }\n":
+    labels:
+    - source: "\"zod\": \"^4.1.0\""
+      style: primary
+      start: 20
+      end: 35
+    - source: "\"dependencies\""
+      style: secondary
+      start: 2
+      end: 16
+    - source: "\"dependencies\": { \"zod\": \"^4.1.0\" }"
+      style: secondary
+      start: 2
+      end: 37
+    - source: "{ \"zod\": \"^4.1.0\" }"
+      style: secondary
+      start: 18
+      end: 37
+    - source: "\"^4.1.0\""
+      style: secondary
+      start: 27
+      end: 35
+  "{ \"devDependencies\": { \"vitest\": \"~5.1.2\" } }\n":
+    labels:
+    - source: "\"vitest\": \"~5.1.2\""
+      style: primary
+      start: 23
+      end: 41
+    - source: "\"devDependencies\""
+      style: secondary
+      start: 2
+      end: 19
+    - source: "\"devDependencies\": { \"vitest\": \"~5.1.2\" }"
+      style: secondary
+      start: 2
+      end: 43
+    - source: "{ \"vitest\": \"~5.1.2\" }"
+      style: secondary
+      start: 21
+      end: 43
+    - source: "\"~5.1.2\""
+      style: secondary
+      start: 33
+      end: 41
+  "{ \"optionalDependencies\": { \"fsevents\": \"*\" } }\n":
+    labels:
+    - source: "\"fsevents\": \"*\""
+      style: primary
+      start: 28
+      end: 43
+    - source: "\"optionalDependencies\""
+      style: secondary
+      start: 2
+      end: 24
+    - source: "\"optionalDependencies\": { \"fsevents\": \"*\" }"
+      style: secondary
+      start: 2
+      end: 45
+    - source: "{ \"fsevents\": \"*\" }"
+      style: secondary
+      start: 26
+      end: 45
+    - source: "\"*\""
+      style: secondary
+      start: 40
+      end: 43
+  "{ \"peerDependencies\": { \"react\": \">=19\" } }\n":
+    labels:
+    - source: "\"react\": \">=19\""
+      style: primary
+      start: 24
+      end: 39
+    - source: "\"peerDependencies\""
+      style: secondary
+      start: 2
+      end: 20
+    - source: "\"peerDependencies\": { \"react\": \">=19\" }"
+      style: secondary
+      start: 2
+      end: 41
+    - source: "{ \"react\": \">=19\" }"
+      style: secondary
+      start: 22
+      end: 41
+    - source: "\">=19\""
+      style: secondary
+      start: 33
+      end: 39
