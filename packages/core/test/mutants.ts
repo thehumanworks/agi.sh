@@ -16,6 +16,7 @@ import {
   type AskSnapshot,
   type AskStep,
   createId,
+  createPostLimiter,
   createStore,
   decodeCursor,
   encodeCursor,
@@ -152,4 +153,9 @@ export function matchesIgnoringMessageId(
   payload: AskResolvedPayload,
 ): boolean {
   return args.channel === undefined || args.channel === payload.channel;
+}
+
+export function fixedMinuteLimiter(clock: () => number) {
+  const admit = createPostLimiter(clock);
+  return (owner: string) => admit(`${owner}:${Math.floor(clock() / 60_000)}`);
 }
