@@ -254,7 +254,7 @@
       ${self.check}/bin/agi-check
       ${self.selftest}/bin/agi-selftest
       ${self.test}/bin/agi-test
-      PBT_PROFILE=ci ${self.prop}/bin/agi-prop
+      PBT_PROFILE=ci PBT_MUTANT=ids-random-first ${self.prop}/bin/agi-prop
       ${self.mutants}/bin/agi-mutants
       ${self.models}/bin/agi-models
     '';
