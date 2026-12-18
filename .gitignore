@@ -4,6 +4,11 @@ coverage/
 *.tsbuildinfo
 .DS_Store
 
+# Nix
+result
+result-*
+.direnv/
+
 # Cloudflare
 .wrangler/
 .dev.vars

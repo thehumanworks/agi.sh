@@ -6,11 +6,14 @@ The build has not started yet. The spec and the task list are in [docs/spec.md](
 
 ## Development
 
-Needs Node 24 and pnpm 12.
+The Nix flake owns the tooling and the commands. With Nix installed, nothing else needs installing.
 
 ```sh
-pnpm install
-pnpm check
+nix develop     # a shell with every tool at its pinned version
+task            # list the project's tasks
+task check      # run the fast gates
 ```
 
-`pnpm check` typechecks every package. The `test`, `test:prop`, `formal:tla` and `formal:lean` scripts exist at the root and fill in as their tasks land (section 8 of the spec).
+Outside that shell every task also runs as `nix run .#<task>`, for example `nix run .#check`.
+
+Tool versions are pinned by `flake.lock`. Tasks are defined in `nix/tasks.nix`.

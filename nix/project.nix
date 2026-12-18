@@ -1,0 +1,102 @@
+# The project definition: the tools, and the tasks that use them.
+# flake.nix turns this into packages, apps, the dev shell and checks.
+{ pkgs }:
+let
+  inherit (pkgs) lib;
+
+  # Every tool the project runs, pinned by flake.lock.
+  tools = [
+    pkgs.nodejs_24
+    pkgs.pnpm
+    pkgs.git
+    pkgs.jq
+    pkgs.nixfmt
+    pkgs.coreutils
+    pkgs.findutils
+  ];
+
+  taskDefs = import ./tasks.nix { inherit pkgs lib; };
+
+  # Shared opening lines for every task: run from the repository root.
+  preamble = ''
+    root="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
+    cd "$root"
+
+    ensure_deps() {
+      if [ ! -f node_modules/.modules.yaml ] || [ pnpm-lock.yaml -nt node_modules/.modules.yaml ]; then
+        pnpm install --frozen-lockfile
+      fi
+    }
+  '';
+
+  tasks = lib.fix (
+    self:
+    builtins.mapAttrs (
+      name: def:
+      let
+        resolved = def self;
+      in
+      pkgs.writeShellApplication {
+        name = "agi-${name}";
+        runtimeInputs = tools;
+        text = preamble + resolved.text;
+        meta = {
+          inherit (resolved) description;
+          mainProgram = "agi-${name}";
+        };
+      }
+    ) taskDefs
+  );
+
+  # `task <name>` inside the dev shell, without waiting on a Nix evaluation.
+  taskRunner = pkgs.writeShellApplication {
+    name = "task";
+    text = ''
+      list() {
+        echo "Tasks (run as: task <name>, or from anywhere: nix run .#<name>)"
+        echo
+        ${lib.concatStringsSep "\n" (
+          lib.mapAttrsToList (
+            name: script:
+            "printf '  %-14s %s\\n' ${lib.escapeShellArg name} ${lib.escapeShellArg script.meta.description}"
+          ) tasks
+        )}
+      }
+
+      case "''${1:-}" in
+        "" | -l | --list | help)
+          list
+          ;;
+      ${lib.concatStringsSep "\n" (
+        lib.mapAttrsToList (name: script: ''
+          ${name})
+            shift
+            exec ${script}/bin/agi-${name} "$@"
+            ;;'') tasks
+      )}
+        *)
+          echo "task: no task named '$1'" >&2
+          echo >&2
+          list >&2
+          exit 2
+          ;;
+      esac
+    '';
+  };
+
+  devShell = pkgs.mkShell {
+    packages = tools ++ [ taskRunner ];
+    shellHook = ''
+      echo "agi.sh dev shell. Run 'task' to list the project's tasks."
+    '';
+  };
+in
+{
+  inherit
+    tools
+    tasks
+    taskRunner
+    devShell
+    ;
+  formatter = pkgs.nixfmt-tree;
+}
