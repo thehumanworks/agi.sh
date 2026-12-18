@@ -7,10 +7,12 @@ import { test } from "vitest";
 import {
   type AskOutcome,
   createId,
+  encodeCursor,
   migrate,
   nodeSql,
   type Store,
   type StoreCommand,
+  type StoredEvent,
 } from "../src/index.ts";
 import { forms, plainText, priorities, validResponsesFor } from "./generators.ts";
 import { createStore } from "./subjects.ts";
@@ -23,6 +25,7 @@ const keys = gs.sampledFrom(["answer-a", "answer-b"]);
 interface Inbox {
   store: Store;
   model: Map<string, { message: Message; responseKey?: string }>;
+  events: StoredEvent[];
 }
 
 type World = Record<(typeof owners)[number], Inbox>;
@@ -62,9 +65,20 @@ function resolve(model: Inbox["model"], id: string, command: StoreCommand): AskO
   return "applied";
 }
 
-function apply({ model, store, id }: Inbox & { id: string }, command: StoreCommand) {
+function apply({ model, store, id, events }: Inbox & { id: string }, command: StoreCommand) {
   const expected = resolve(model, id, command);
-  strictEqual(store.apply(id, command), expected);
+  const position = events.length + 1;
+  const eventId = createId("event", position, new Uint8Array(10));
+  strictEqual(store.apply(id, command, eventId), expected);
+  if (expected === "applied") {
+    const message = model.get(id)?.message;
+    if (message?.kind !== "ask" || message.status === "open") throw new Error("not resolved");
+    events.push({
+      id: eventId,
+      position,
+      payload: { message_id: id, channel: message.channel, outcome: message.status },
+    });
+  }
 }
 
 const machine: hegel.stateful.StateMachine<World> = {
@@ -116,10 +130,15 @@ const machine: hegel.stateful.StateMachine<World> = {
       alwaysCheck: true,
       check(_tc, world) {
         for (const owner of owners) {
-          const { store, model } = world[owner];
+          const { store, model, events } = world[owner];
           for (const id of ids) {
             deepStrictEqual(store.get(id), model.get(id)?.message, `${owner}: ${id}`);
           }
+          deepStrictEqual(store.readEvents(undefined, ids.length), {
+            kind: "page",
+            events,
+            cursor: encodeCursor(events.length),
+          });
         }
       },
     },
@@ -135,8 +154,8 @@ test("PBT-5 I1 I8 SQLite matches the model across two owners sharing the same ID
       tc,
       machine,
       {
-        first: { store: createStore(sql, "first"), model: new Map() },
-        second: { store: createStore(sql, "second"), model: new Map() },
+        first: { store: createStore(sql, "first"), model: new Map(), events: [] },
+        second: { store: createStore(sql, "second"), model: new Map(), events: [] },
       },
       { stepCount: 30 },
     );
