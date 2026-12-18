@@ -1,0 +1,11 @@
+{
+  "cli": { "appVersionSource": "local" },
+  "build": {
+    "preview": {
+      "distribution": "internal",
+      "node": "24.22.3",
+      "pnpm": "12.9.0",
+      "ios": { "simulator": false }
+    }
+  }
+}
