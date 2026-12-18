@@ -4,5 +4,9 @@
   "type": "module",
   "scripts": {
     "test": "node --test"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "2.6.0",
+    "jose": "6.3.1"
   }
 }
