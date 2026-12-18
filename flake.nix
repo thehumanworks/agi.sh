@@ -3,10 +3,18 @@
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    git-hooks = {
+      url = "github:cachix/git-hooks.nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
   };
 
   outputs =
-    { self, nixpkgs }:
+    {
+      self,
+      nixpkgs,
+      git-hooks,
+    }:
     let
       systems = [
         "x86_64-linux"
@@ -16,7 +24,14 @@
       forAllSystems =
         f:
         nixpkgs.lib.genAttrs systems (
-          system: f (import ./nix/project.nix { pkgs = nixpkgs.legacyPackages.${system}; })
+          system:
+          f (
+            import ./nix/project.nix {
+              pkgs = nixpkgs.legacyPackages.${system};
+              gitHooks = git-hooks.lib.${system};
+              src = self;
+            }
+          )
         );
     in
     {
@@ -44,7 +59,15 @@
       });
 
       # `nix flake check` builds every task, which runs shellcheck on each script.
-      checks = forAllSystems (project: project.tasks // { task-runner = project.taskRunner; });
+      # It also runs the pre-commit hooks over every file.
+      checks = forAllSystems (
+        project:
+        project.tasks
+        // {
+          task-runner = project.taskRunner;
+          hooks = project.hooks;
+        }
+      );
 
       formatter = forAllSystems (project: project.formatter);
     };

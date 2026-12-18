@@ -17,3 +17,5 @@ task check      # run the fast gates
 Outside that shell every task also runs as `nix run .#<task>`, for example `nix run .#check`.
 
 Tool versions are pinned by `flake.lock`. Tasks are defined in `nix/tasks.nix`.
+
+Entering `nix develop` installs the git hooks from `nix/hooks.nix`: formatting, lint, structural rules and a secret scan on each commit, then types and tests before a push.

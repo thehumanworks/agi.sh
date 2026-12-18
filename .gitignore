@@ -8,6 +8,7 @@ coverage/
 result
 result-*
 .direnv/
+.pre-commit-config.yaml
 
 # Cloudflare
 .wrangler/

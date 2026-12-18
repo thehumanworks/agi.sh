@@ -1,6 +1,10 @@
 # The project definition: the tools, and the tasks that use them.
 # flake.nix turns this into packages, apps, the dev shell and checks.
-{ pkgs }:
+{
+  pkgs,
+  gitHooks,
+  src,
+}:
 let
   inherit (pkgs) lib;
 
@@ -17,9 +21,16 @@ let
     pkgs.findutils
     pkgs.gnutar
     pkgs.gnused
+    pkgs.gitleaks
   ];
 
-  taskDefs = import ./tasks.nix { inherit pkgs lib; };
+  taskDefs = import ./tasks.nix { inherit pkgs lib hooks; };
+
+  # The git hooks, defined in nix/hooks.nix. Entering the dev shell installs them.
+  hooks = gitHooks.run {
+    inherit src;
+    hooks = import ./hooks.nix { inherit pkgs lib tasks; };
+  };
 
   # Shared opening lines for every task: run from the repository root.
   preamble = ''
@@ -91,6 +102,7 @@ let
   devShell = pkgs.mkShell {
     packages = tools ++ [ taskRunner ];
     shellHook = ''
+      ${hooks.shellHook}
       echo "agi.sh dev shell. Run 'task' to list the project's tasks."
     '';
   };
@@ -101,6 +113,7 @@ in
     tasks
     taskRunner
     devShell
+    hooks
     ;
   formatter = pkgs.nixfmt-tree;
 }
