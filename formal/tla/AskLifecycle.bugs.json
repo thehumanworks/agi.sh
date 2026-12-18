@@ -1,0 +1,8 @@
+{
+  "reopen": "I2_FinalStatesNeverChange",
+  "store-before-check": "I3_ResponseExactlyWhenAnswered",
+  "event-after-commit": "I4_OneEventPerResolution",
+  "refuse-replay": "I7_SameReplyOnRepeat",
+  "ignore-key": "I7_ReplyMatchesStore",
+  "silent-on-repeat": "EveryRequestGetsAReply"
+}

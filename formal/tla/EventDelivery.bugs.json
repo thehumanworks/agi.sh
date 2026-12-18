@@ -1,0 +1,9 @@
+{
+  "position-from-count": "I5_PositionsIncrease",
+  "id-per-delivery": "I5_IdNeverChanges",
+  "resume-from-head": "I6_NoSilentGap",
+  "inclusive-cursor": "I6_InOrder",
+  "lost-wakeup": "I9_WaitNeverMissesAnAnswer",
+  "trim-without-notice": "SubscriberCatchesUp",
+  "wait-forever": "EveryWaitReturns"
+}

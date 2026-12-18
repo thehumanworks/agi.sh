@@ -1,0 +1,7 @@
+{
+  "send-without-recheck": "I10_OnlyWhenDeliverable",
+  "id-per-attempt": "I10_SameEventId",
+  "count-after-response": "I10_AttemptsBounded",
+  "ignore-stop": "I10_NoRetryAfterStop",
+  "keep-when-revoked": "EveryEventSettles"
+}

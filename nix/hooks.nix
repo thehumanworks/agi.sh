@@ -61,7 +61,7 @@ in
     enable = true;
     name = "spec: task structure";
     entry = "${lib.getExe pkgs.nodejs_24} scripts/check-spec.mjs";
-    files = "^(docs/spec\\.md|scripts/check-spec\\.mjs|.*\\.prop\\.test\\.tsx?)$";
+    files = "^(docs/spec\\.md|scripts/check-spec\\.mjs|.*\\.prop\\.test\\.tsx?|formal/tla/.*)$";
     pass_filenames = false;
   };
 
@@ -98,6 +98,15 @@ in
     stages = [ "pre-push" ];
     pass_filenames = false;
     always_run = true;
+  };
+
+  models = {
+    enable = true;
+    name = "TLA+ models";
+    entry = "${tasks.models}/bin/agi-models";
+    files = "^(formal/|scripts/check-models\\.mjs$|packages/protocol/src/ask-machine\\.ts$)";
+    stages = [ "pre-push" ];
+    pass_filenames = false;
   };
 
   property-tests = {

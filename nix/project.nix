@@ -22,6 +22,7 @@ let
     pkgs.gnutar
     pkgs.gnused
     pkgs.gitleaks
+    pkgs.tlaplus
   ];
 
   taskDefs = import ./tasks.nix { inherit pkgs lib hooks; };

@@ -123,10 +123,41 @@ for (const root of ["packages", "apps"]) {
   }
 }
 
+// The models: the catalogue in 5.8 and the files in formal/tla name the same
+// models, and a model's invariants are named after invariants the spec defines.
+const catalogued = new Set([...spec.matchAll(/^\| TLA-\d+ \| `(\w+)`/gm)].map((m) => m[1]));
+let modelFiles = [];
+try {
+  modelFiles = readdirSync("formal/tla");
+} catch (error) {
+  if (error.code !== "ENOENT") throw error;
+}
+const modelled = new Set(
+  modelFiles.filter((name) => name.endsWith(".cfg")).map((name) => name.slice(0, -4)),
+);
+for (const model of modelled) {
+  if (!catalogued.has(model))
+    problems.push(`formal/tla/${model}.cfg: the spec's model catalogue has no ${model}`);
+}
+for (const model of catalogued) {
+  if (!modelled.has(model))
+    problems.push(`${model}: in the model catalogue but formal/tla has no ${model}.cfg`);
+}
+for (const name of modelFiles.filter((file) => /\.(tla|cfg|json)$/.test(file))) {
+  const source = readFileSync(join("formal/tla", name), "utf8");
+  for (const m of source.matchAll(/\b(I\d+)_\w+/g)) {
+    if (!invariants.includes(m[1])) {
+      problems.push(
+        `formal/tla/${name}: ${m[0]} is named after ${m[1]}, which the spec does not define`,
+      );
+    }
+  }
+}
+
 if (problems.length > 0) {
   for (const problem of problems) console.error(`spec: ${problem}`);
   process.exit(1);
 }
 console.log(
-  `spec: ${tasks.size} tasks, ${invariants.length} invariants, ${propertyTests} property tests named after them, structure holds`,
+  `spec: ${tasks.size} tasks, ${invariants.length} invariants, ${propertyTests} property tests and ${modelled.size} models named after them, structure holds`,
 );
