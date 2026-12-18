@@ -35,7 +35,15 @@
     description = "Run unit and integration tests";
     text = ''
       ensure_deps
+      node --test scripts/sync-secrets.test.mjs
       pnpm -r --if-present run test
+    '';
+  };
+
+  sync-secrets = self: {
+    description = "Copy Worker secrets from Doppler (use --dry-run to list names)";
+    text = ''
+      scripts/sync-secrets.sh "$@"
     '';
   };
 
