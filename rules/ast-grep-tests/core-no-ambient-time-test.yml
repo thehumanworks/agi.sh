@@ -1,0 +1,15 @@
+id: core-no-ambient-time
+valid:
+  - |
+    const expiresAt = now + ttlMs;
+  - |
+    const at = new Date(nowMs).toISOString();
+  - |
+    const t = clock.now();
+invalid:
+  - |
+    const now = Date.now();
+  - |
+    const at = new Date().toISOString();
+  - |
+    const t = performance.now();

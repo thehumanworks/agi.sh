@@ -1,0 +1,21 @@
+id: exact-dependency-versions
+valid:
+  - |
+    { "dependencies": { "zod": "4.1.0" } }
+  - |
+    { "devDependencies": { "@agi/protocol": "workspace:*" } }
+  - |
+    { "engines": { "node": ">=24 <25" } }
+  - |
+    { "scripts": { "test": "vitest run" } }
+invalid:
+  - |
+    { "dependencies": { "zod": "^4.1.0" } }
+  - |
+    { "devDependencies": { "vitest": "~5.1.2" } }
+  - |
+    { "dependencies": { "left-pad": "latest" } }
+  - |
+    { "peerDependencies": { "react": ">=19" } }
+  - |
+    { "optionalDependencies": { "fsevents": "*" } }

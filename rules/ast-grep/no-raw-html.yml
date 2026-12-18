@@ -1,0 +1,13 @@
+id: no-raw-html
+language: Tsx
+severity: error
+message: Do not render raw HTML. Message text is shown as plain text.
+note: |
+  No markup from an agent is interpreted outside the release 3 sandbox (spec 4.10).
+files:
+  - apps/**
+rule:
+  kind: jsx_attribute
+  has:
+    kind: property_identifier
+    regex: ^dangerouslySetInnerHTML$

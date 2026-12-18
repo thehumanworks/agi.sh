@@ -1,0 +1,14 @@
+id: core-no-ambient-randomness
+language: TypeScript
+severity: error
+message: Do not draw randomness in the pure packages. Take the random bytes as an argument.
+note: |
+  Randomness is passed in so that every run can be replayed (spec 5.7, rule 7).
+files:
+  - packages/core/src/**
+  - packages/protocol/src/**
+rule:
+  any:
+    - pattern: Math.random()
+    - pattern: crypto.randomUUID()
+    - pattern: crypto.getRandomValues($$$ARGS)

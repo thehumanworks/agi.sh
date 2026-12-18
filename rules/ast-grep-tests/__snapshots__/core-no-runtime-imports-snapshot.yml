@@ -1,0 +1,74 @@
+id: core-no-runtime-imports
+snapshots:
+  "const fs = await import(\"node:fs\");\n":
+    labels:
+    - source: import("node:fs")
+      style: primary
+      start: 17
+      end: 34
+  "const fs = require(\"fs\");\n":
+    labels:
+    - source: require("fs")
+      style: primary
+      start: 11
+      end: 24
+  "import type { Env } from \"@cloudflare/workers-types\";\n":
+    labels:
+    - source: import type { Env } from "@cloudflare/workers-types";
+      style: primary
+      start: 0
+      end: 53
+    - source: "\"@cloudflare/workers-types\""
+      style: secondary
+      start: 25
+      end: 52
+  "import { Agent } from \"agents\";\n":
+    labels:
+    - source: import { Agent } from "agents";
+      style: primary
+      start: 0
+      end: 31
+    - source: "\"agents\""
+      style: secondary
+      start: 22
+      end: 30
+  "import { DurableObject } from \"cloudflare:workers\";\n":
+    labels:
+    - source: import { DurableObject } from "cloudflare:workers";
+      style: primary
+      start: 0
+      end: 51
+    - source: "\"cloudflare:workers\""
+      style: secondary
+      start: 30
+      end: 50
+  "import { McpAgent } from \"agents/mcp\";\n":
+    labels:
+    - source: import { McpAgent } from "agents/mcp";
+      style: primary
+      start: 0
+      end: 38
+    - source: "\"agents/mcp\""
+      style: secondary
+      start: 25
+      end: 37
+  "import { createHash } from \"crypto\";\n":
+    labels:
+    - source: import { createHash } from "crypto";
+      style: primary
+      start: 0
+      end: 36
+    - source: "\"crypto\""
+      style: secondary
+      start: 27
+      end: 35
+  "import { readFileSync } from \"node:fs\";\n":
+    labels:
+    - source: import { readFileSync } from "node:fs";
+      style: primary
+      start: 0
+      end: 39
+    - source: "\"node:fs\""
+      style: secondary
+      start: 29
+      end: 38

@@ -1,0 +1,17 @@
+id: core-no-io
+language: TypeScript
+severity: error
+message: The pure packages do no input or output. Return a value and let the caller act on it.
+note: |
+  No network, timers, environment or logging in packages/core and packages/protocol.
+  Logs in particular must never carry message bodies or answers (spec 4.10).
+files:
+  - packages/core/src/**
+  - packages/protocol/src/**
+rule:
+  any:
+    - pattern: fetch($$$ARGS)
+    - pattern: setTimeout($$$ARGS)
+    - pattern: setInterval($$$ARGS)
+    - pattern: process.env
+    - pattern: console.$METHOD($$$ARGS)

@@ -1,0 +1,7 @@
+id: no-raw-html
+valid:
+  - |
+    const view = <Text>{message.body}</Text>;
+invalid:
+  - |
+    const view = <div dangerouslySetInnerHTML={{ __html: message.body }} />;

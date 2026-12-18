@@ -1,0 +1,94 @@
+// Structural rules for docs/spec.md, so the task list cannot rot:
+// every task has its three parts, every dependency exists, the dependency
+// graph has no cycle, and every property, model and proof in the catalogues
+// is used by at least one task.
+import { readFileSync } from "node:fs";
+
+const path = process.argv[2] ?? "docs/spec.md";
+const spec = readFileSync(path, "utf8");
+const problems = [];
+
+const headings = [...spec.matchAll(/^\*\*([A-Z]\d+)\. .+?\*\*.*$/gm)].map((m) => m[1]);
+const tasks = new Map();
+const taskPattern =
+  /^\*\*([A-Z]\d+)\. (.+?)\*\*(.*)\n- Depends on: (.*)\n- Do: (.*)\n- Verify: (.*)$/gm;
+for (const m of spec.matchAll(taskPattern)) {
+  tasks.set(m[1], { title: m[2], dependsOn: m[4], verify: m[6] });
+}
+
+for (const id of headings) {
+  if (!tasks.has(id))
+    problems.push(`${id}: needs "Depends on", "Do" and "Verify" lines, in that order`);
+}
+const seen = new Set();
+for (const id of headings) {
+  if (seen.has(id)) problems.push(`${id}: task ID is used twice`);
+  seen.add(id);
+}
+
+function dependenciesOf(text) {
+  const ids = new Set();
+  for (const m of text.matchAll(/\b([A-Z])(\d+) to ([A-Z])(\d+)\b/g)) {
+    for (let n = Number(m[2]); n <= Number(m[4]); n += 1) ids.add(`${m[1]}${n}`);
+  }
+  for (const m of text.matchAll(/\b([A-Z]\d+)\b/g)) ids.add(m[1]);
+  return ids;
+}
+
+const graph = new Map();
+for (const [id, task] of tasks) {
+  const deps = dependenciesOf(task.dependsOn);
+  graph.set(id, deps);
+  for (const dep of deps) {
+    if (!tasks.has(dep)) problems.push(`${id}: depends on ${dep}, which is not a task`);
+  }
+}
+
+const state = new Map();
+function visit(id, trail) {
+  if (state.get(id) === "done") return;
+  if (state.get(id) === "open") {
+    problems.push(`dependency cycle: ${[...trail, id].join(" -> ")}`);
+    return;
+  }
+  state.set(id, "open");
+  for (const dep of graph.get(id) ?? []) {
+    if (tasks.has(dep)) visit(dep, [...trail, id]);
+  }
+  state.set(id, "done");
+}
+for (const id of tasks.keys()) visit(id, []);
+
+const start = spec.indexOf("## 8. Tasks");
+const end = spec.indexOf("## 9. Risks");
+if (start < 0 || end < 0) {
+  problems.push('sections "## 8. Tasks" and "## 9. Risks" must both exist');
+} else {
+  const taskText = spec.slice(start, end);
+  for (const prefix of ["PBT", "TLA", "LEAN"]) {
+    const defined = new Set(
+      [...spec.matchAll(new RegExp(`^\\| (${prefix}-\\d+) \\|`, "gm"))].map((m) => m[1]),
+    );
+    const used = new Set(
+      [...taskText.matchAll(new RegExp(`\\b${prefix}-\\d+\\b`, "g"))].map((m) => m[0]),
+    );
+    for (const id of defined) {
+      if (!used.has(id)) problems.push(`${id}: in the catalogue but no task uses it`);
+    }
+    for (const id of used) {
+      if (!defined.has(id)) problems.push(`${id}: used by a task but not in the catalogue`);
+    }
+  }
+}
+
+const invariants = [...spec.matchAll(/^\| (I\d+) \|/gm)].map((m) => m[1]);
+for (const id of invariants) {
+  const uses = spec.match(new RegExp(`\\b${id}\\b`, "g")) ?? [];
+  if (uses.length < 2) problems.push(`${id}: defined but never referenced`);
+}
+
+if (problems.length > 0) {
+  for (const problem of problems) console.error(`spec: ${problem}`);
+  process.exit(1);
+}
+console.log(`spec: ${tasks.size} tasks, ${invariants.length} invariants, structure holds`);

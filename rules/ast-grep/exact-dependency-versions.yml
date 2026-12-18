@@ -1,0 +1,21 @@
+id: exact-dependency-versions
+language: Json
+severity: error
+message: Pin this dependency to an exact version.
+note: |
+  Every dependency is pinned exactly, and an upgrade is its own pull request (spec 5.2).
+  "workspace:*" is allowed for packages in this repository.
+files:
+  - "**/package.json"
+rule:
+  kind: pair
+  inside:
+    kind: object
+    inside:
+      kind: pair
+      has:
+        field: key
+        regex: ^"(dependencies|devDependencies|optionalDependencies|peerDependencies)"$
+  has:
+    field: value
+    regex: ^"(\^|~|>|<|\*|latest|next|x)

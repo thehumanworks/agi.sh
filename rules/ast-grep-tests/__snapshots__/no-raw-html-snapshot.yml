@@ -1,0 +1,12 @@
+id: no-raw-html
+snapshots:
+  "const view = <div dangerouslySetInnerHTML={{ __html: message.body }} />;\n":
+    labels:
+    - source: "dangerouslySetInnerHTML={{ __html: message.body }}"
+      style: primary
+      start: 18
+      end: 68
+    - source: dangerouslySetInnerHTML
+      style: secondary
+      start: 18
+      end: 41

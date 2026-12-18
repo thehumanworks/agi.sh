@@ -1,0 +1,10 @@
+id: prop-test-uses-hegel
+snapshots:
+  "import { test } from \"vitest\";\ntest(\"I2\", () => {});\n":
+    labels:
+    - source: |
+        import { test } from "vitest";
+        test("I2", () => {});
+      style: primary
+      start: 0
+      end: 53

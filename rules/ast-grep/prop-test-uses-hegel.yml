@@ -1,0 +1,16 @@
+id: prop-test-uses-hegel
+language: TypeScript
+severity: error
+message: A *.prop.test.ts file must import @hegeldev/hegel.
+note: |
+  hegel is the property-based testing engine for this project (spec 5.7).
+files:
+  - "**/*.prop.test.ts"
+rule:
+  kind: program
+  not:
+    has:
+      kind: import_statement
+      has:
+        field: source
+        regex: "@hegeldev/hegel"

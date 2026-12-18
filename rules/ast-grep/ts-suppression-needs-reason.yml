@@ -1,0 +1,11 @@
+id: ts-suppression-needs-reason
+language: TypeScript
+severity: error
+message: Use "@ts-expect-error" followed by the reason. "@ts-ignore" and "@ts-nocheck" are not allowed.
+note: |
+  A type suppression needs a comment saying why, on the same line (spec 5.3).
+rule:
+  kind: comment
+  any:
+    - regex: "@ts-(ignore|nocheck)"
+    - regex: "@ts-expect-error\\s*$"

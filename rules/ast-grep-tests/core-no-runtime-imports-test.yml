@@ -1,0 +1,27 @@
+id: core-no-runtime-imports
+valid:
+  - |
+    import { z } from "zod";
+  - |
+    import { LIMITS } from "./limits.ts";
+  - |
+    import type { Form } from "@agi/protocol";
+  - |
+    import { eventsOf } from "./events.ts";
+invalid:
+  - |
+    import { DurableObject } from "cloudflare:workers";
+  - |
+    import { readFileSync } from "node:fs";
+  - |
+    import { createHash } from "crypto";
+  - |
+    import { Agent } from "agents";
+  - |
+    import { McpAgent } from "agents/mcp";
+  - |
+    import type { Env } from "@cloudflare/workers-types";
+  - |
+    const fs = await import("node:fs");
+  - |
+    const fs = require("fs");

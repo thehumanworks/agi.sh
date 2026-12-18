@@ -1,0 +1,32 @@
+id: core-no-io
+snapshots:
+  "console.log(message.body);\n":
+    labels:
+    - source: console.log(message.body)
+      style: primary
+      start: 0
+      end: 25
+  "const key = process.env.APNS_KEY;\n":
+    labels:
+    - source: process.env
+      style: primary
+      start: 12
+      end: 23
+  "const res = await fetch(url);\n":
+    labels:
+    - source: fetch(url)
+      style: primary
+      start: 18
+      end: 28
+  "setInterval(tick, 1000);\n":
+    labels:
+    - source: setInterval(tick, 1000)
+      style: primary
+      start: 0
+      end: 23
+  "setTimeout(retry, 1000);\n":
+    labels:
+    - source: setTimeout(retry, 1000)
+      style: primary
+      start: 0
+      end: 23

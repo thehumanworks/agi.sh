@@ -1,0 +1,13 @@
+id: prop-test-names-invariant
+valid:
+  - |
+    test("I3 a response exists only for an answered ask", () => {});
+  - |
+    test("PBT-2 validateResponse accepts every generated response", () => {});
+  - |
+    it("keeps I2 and I4 for any operation sequence", () => {});
+invalid:
+  - |
+    test("responses work", () => {});
+  - |
+    it("handles answers", () => {});
