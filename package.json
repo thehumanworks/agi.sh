@@ -1,0 +1,21 @@
+{
+  "name": "agi-sh",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.11.2",
+  "engines": {
+    "node": ">=24 <25",
+    "pnpm": ">=12 <13"
+  },
+  "scripts": {
+    "typecheck": "pnpm -r exec tsc --noEmit",
+    "check": "pnpm typecheck",
+    "test": "pnpm -r --if-present run test",
+    "test:prop": "pnpm -r --if-present run test:prop",
+    "formal:tla": "echo \"formal:tla arrives with task F5\"",
+    "formal:lean": "echo \"formal:lean arrives with task F5\""
+  },
+  "devDependencies": {
+    "typescript": "7.1.2"
+  }
+}
