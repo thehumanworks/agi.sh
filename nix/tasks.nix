@@ -3,7 +3,11 @@
 #
 # A task is a function of `self` (the set of built tasks) so one task can call
 # another by store path: ''${self.typecheck}/bin/agi-typecheck''.
-{ pkgs, lib }:
+{
+  pkgs,
+  lib,
+  hooks,
+}:
 {
   install = self: {
     description = "Install the JavaScript dependencies exactly as locked";
@@ -118,6 +122,31 @@
       ${self.lint}/bin/agi-lint >/dev/null
       ${self.rules}/bin/agi-rules >/dev/null
       echo "selftest: ok, both gates pass on the untouched copy"
+
+      # The git hooks, installed into the copy exactly as the dev shell installs them.
+      git config user.email "selftest@example.invalid"
+      git config user.name "selftest"
+      git commit -qm "baseline"
+      bash ${pkgs.writeText "install-hooks.sh" hooks.shellHook} >/dev/null 2>&1
+
+      printf 'export const   x = 1\n' > packages/protocol/src/selftest.ts
+      git add -A
+      expect_fail "a commit with a badly formatted file" "biome: format and lint\\.*Failed" git commit -m "bad format"
+      git rm -qf packages/protocol/src/selftest.ts
+
+      {
+        printf '%s%s\n' '-----BEGIN ' 'PRIVATE KEY-----'
+        head -c 96 /dev/urandom | base64 | tr -d '\n'
+        printf '\n%s%s\n' '-----END ' 'PRIVATE KEY-----'
+      } > leaked.pem
+      git add -A
+      expect_fail "a commit that contains a private key" "gitleaks: no secrets\\.*Failed" git commit -m "leak"
+      git rm -qf leaked.pem
+
+      printf 'export const selftest = 1;\n' > packages/protocol/src/selftest.ts
+      git add -A
+      git commit -qm "clean change" >/dev/null 2>&1
+      echo "selftest: ok, the hook accepts a clean commit"
     '';
   };
 
