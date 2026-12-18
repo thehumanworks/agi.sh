@@ -62,6 +62,14 @@ export const MUTANTS = {
     kills: "PBT-8",
     subjects: { createPostLimiter: mutants.fixedMinuteLimiter },
   },
+  "push-unbounded": {
+    kills: "PBT-9",
+    subjects: { buildPush: mutants.unboundedPush },
+  },
+  "push-split-character": {
+    kills: "PBT-9",
+    subjects: { buildPush: mutants.splitCharacterPush },
+  },
 } as const;
 
 type MutantName = keyof typeof MUTANTS;
@@ -81,6 +89,7 @@ interface Subjects {
   };
   matchesSubscription: typeof realMatches;
   createPostLimiter: typeof real.createPostLimiter;
+  buildPush: typeof real.buildPush;
 }
 
 function isMutantName(name: string): name is MutantName {
@@ -101,4 +110,5 @@ export const createId = overrides.createId ?? real.createId;
 export const postAskInput = overrides.postAskInput ?? TOOLS.post_ask.input;
 export const matchesSubscription = overrides.matchesSubscription ?? realMatches;
 export const createPostLimiter = overrides.createPostLimiter ?? real.createPostLimiter;
+export const buildPush = overrides.buildPush ?? real.buildPush;
 export const { timeOfId, NEW_ASK, encodeCursor } = real;
