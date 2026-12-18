@@ -16,6 +16,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const dir = "formal/tla";
+// A gate must not hang. A run that goes past this is stopped and reported.
+const timeoutSeconds = Number(process.env.MODEL_TIMEOUT_SECONDS ?? 180);
 const only = process.argv.slice(2);
 const scratch = mkdtempSync(join(tmpdir(), "agi-tlc-"));
 process.on("exit", () => rmSync(scratch, { recursive: true, force: true }));
@@ -87,7 +89,17 @@ function tlc(model, configPath, label) {
     child.stderr.on("data", (chunk) => {
       output += chunk;
     });
-    child.on("close", (code) => resolve({ code, output }));
+    // On a timeout, ask the JVM for a thread dump first, so the report shows
+    // what it was doing, then stop it.
+    const timer = setTimeout(() => {
+      output += `\nStopped: no result after ${timeoutSeconds} seconds.\n`;
+      child.kill("SIGQUIT");
+      setTimeout(() => child.kill("SIGKILL"), 3000);
+    }, timeoutSeconds * 1000);
+    child.on("close", (code) => {
+      clearTimeout(timer);
+      resolve({ code, output });
+    });
   });
 }
 
