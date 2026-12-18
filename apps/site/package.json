@@ -1,0 +1,9 @@
+{
+  "name": "site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check:claims": "node check-claims.mjs",
+    "test": "node --test"
+  }
+}

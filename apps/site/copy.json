@@ -1,0 +1,74 @@
+{
+  "headline": "Answer your agent from your iPhone.",
+  "intro": "You leave the terminal. The tests pass. Your agent has one question before it can ship. With agi.sh, you can answer without opening your laptop.",
+  "availability": "In development for one owner. Here’s how the first release is designed to work.",
+  "how": {
+    "heading": "How it works",
+    "steps": [
+      "Your agent posts to a channel, like releases. A notice is an update. An ask needs your answer.",
+      "Your iPhone shows a notification. Open it to see the question and reply.",
+      "agi.sh saves your answer against the question. Agents watching that channel get an event and can fetch the answer."
+    ]
+  },
+  "phone": {
+    "heading": "What you see on your phone",
+    "channel": "releases",
+    "title": "Ship version 1.8?",
+    "body": "All 42 checks passed. Production is still on 1.7.",
+    "choices": ["Ship now", "Hold"],
+    "reply": "You chose “Ship now”.",
+    "description": "Approve or decline, pick from a list or type a short answer. The first valid reply is final. Mute a busy channel to keep its messages in the inbox without a buzz."
+  },
+  "connect": {
+    "heading": "Connect an agent",
+    "intro": "These are setup notes for the private service, not a public sign-up. “Documented” means the client describes a way to receive events. It does not mean we’ve seen it work with agi.sh.",
+    "clients": {
+      "Claude Code": [
+        "Use a local interactive session on a paid plan with Claude Code 2.1.345 or later.",
+        "claude mcp add --transport http agi https://agi.thehuman.sh/mcp",
+        "CLAUDE_CODE_EXPERIMENTAL_MCP_EVENTS=1 claude",
+        "Open /mcp, sign in to agi and ask Claude to watch ask.resolved on releases. Keep the session open."
+      ],
+      "Pi": [
+        "Install the community extension with Node.js 22.19 or later.",
+        "pi install npm:@sanity-labs/pi-mcp-events",
+        "Add the agi entry to servers in .pi/mcp-events.json.",
+        "\"agi\": { \"transport\": \"http\", \"url\": \"https://agi.thehuman.sh/mcp\" }",
+        "Run /reload and ask Pi to watch ask.resolved on releases. The extension’s sign-in with agi.sh still needs testing. Don’t paste a token into the file."
+      ],
+      "Codex": [
+        "This route needs a ChatGPT workspace that allows plugins and cloud tasks. The agi.sh plugin isn’t available yet.",
+        "Once installed, connect the plugin in a cloud task and ask it to monitor releases for ask.resolved. Delivery uses a signed webhook, not a local terminal session."
+      ]
+    }
+  },
+  "privacy": {
+    "heading": "Security and privacy",
+    "paragraphs": [
+      "Cloudflare Access checks the owner’s email with a one-time PIN. Every agent you sign in has the same access as you. A sender label is for display, not proof of identity.",
+      "Messages and answers stay in the owner’s inbox for up to 30 days. An event carries the channel, message ID and outcome, not your reply. Connected agents can read the reply, so only connect clients you trust.",
+      "Notifications can show message text on your lock screen. Use iPhone notification settings to hide previews."
+    ]
+  },
+  "questions": {
+    "heading": "Questions",
+    "items": [
+      {
+        "question": "What if the agent has quit?",
+        "answer": "A closed session won’t wake up. When you return, the agent can look up your answer by message ID or list recent messages."
+      },
+      {
+        "question": "What if my agent can’t listen for events?",
+        "answer": "It can call wait_for_response. If the call times out while the question is still open, it can wait again."
+      },
+      {
+        "question": "How long do I have to reply?",
+        "answer": "The default is 24 hours. An agent can set a deadline of up to seven days or withdraw the question before you answer."
+      },
+      {
+        "question": "Can I start a task from my phone?",
+        "answer": "No. The agent starts the exchange. Your phone is for reading updates and answering questions."
+      }
+    ]
+  }
+}
