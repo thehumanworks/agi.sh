@@ -55,8 +55,15 @@
     '';
   };
 
+  models = self: {
+    description = "Check the TLA+ models with TLC, and that a seeded mistake breaks each invariant";
+    text = ''
+      node scripts/check-models.mjs "$@"
+    '';
+  };
+
   generate = self: {
-    description = "Regenerate the files derived from the contracts (JSON Schema)";
+    description = "Regenerate the files derived from the contracts (JSON Schema, the TLA+ ask table)";
     text = ''
       ensure_deps
       node packages/protocol/scripts/generate.mjs
@@ -165,6 +172,14 @@
       expect_fail "a contract changed without regenerating" "tools.json is out of date" ${self.generated}/bin/agi-generated
       restore
 
+      # The chain from the code to the model: a wrong move in the code's table
+      # reaches the generated TLA+ table, and TLC objects.
+      sed -i.bak 's/^  { from: "open", operation: "cancel", to: "cancelled" },$/&\n  { from: "cancelled", operation: "answer", to: "answered" },/' packages/protocol/src/ask-machine.ts
+      rm -f packages/protocol/src/ask-machine.ts.bak
+      ${self.generate}/bin/agi-generate >/dev/null
+      expect_fail "a state machine that lets an answer leave a final state" "AskLifecycle: TLC did not pass the model" ${self.models}/bin/agi-models AskLifecycle
+      restore
+
       sed -i.bak 's/^test("PBT-1 I1 IDs sort by creation time"/test("PBT-999 IDs sort by creation time"/' packages/core/test/ids.prop.test.ts
       rm -f packages/core/test/ids.prop.test.ts.bak
       expect_fail "a property test naming a property the spec does not have" "PBT-999" ${self.rules}/bin/agi-rules
@@ -221,6 +236,7 @@
       ${self.test}/bin/agi-test
       PBT_PROFILE=ci ${self.prop}/bin/agi-prop
       ${self.mutants}/bin/agi-mutants
+      ${self.models}/bin/agi-models
     '';
   };
 }

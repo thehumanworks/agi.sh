@@ -1,6 +1,6 @@
 // Writes the files that are derived from the contracts in src/, or with
-// --check reports the ones that are out of date. The schemas in src/ are the
-// definition; nothing generated is edited by hand.
+// --check reports the ones that are out of date. The schemas and the ask
+// table in src/ are the definition; nothing generated is edited by hand.
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -74,6 +74,32 @@ outputs.set(
     operations: protocol.ASK_OPERATIONS,
     transitions: protocol.ASK_TRANSITIONS,
   }),
+);
+
+// The same table as a TLA+ module, for the models in formal/tla to extend.
+const tlaSet = (values) => `{${values.map((value) => JSON.stringify(value)).join(", ")}}`;
+const tlaRule = (length) => "-".repeat(length);
+outputs.set(
+  "formal/tla/AskTable.tla",
+  [
+    `${tlaRule(30)} MODULE AskTable ${tlaRule(30)}`,
+    "\\* Generated from packages/protocol/src/ask-machine.ts by `task generate`.",
+    "\\* Do not edit. Change the table in the code, then regenerate.",
+    "",
+    `States == ${tlaSet(protocol.ASK_STATES)}`,
+    `InitialState == ${JSON.stringify(protocol.ASK_INITIAL_STATE)}`,
+    `FinalStates == ${tlaSet(protocol.ASK_FINAL_STATES)}`,
+    `Operations == ${tlaSet(protocol.ASK_OPERATIONS)}`,
+    "",
+    "Transitions == {",
+    protocol.ASK_TRANSITIONS.map(
+      (row) =>
+        `  [from |-> ${JSON.stringify(row.from)}, operation |-> ${JSON.stringify(row.operation)}, to |-> ${JSON.stringify(row.to)}]`,
+    ).join(",\n"),
+    "}",
+    "=".repeat(77),
+    "",
+  ].join("\n"),
 );
 
 const stale = [];

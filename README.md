@@ -24,4 +24,6 @@ Entering `nix develop` installs the git hooks from `nix/hooks.nix`: formatting, 
 
 `packages/protocol/src` is the one definition of what crosses a boundary: tool inputs and results, the event, the phone API, the limits, and the ask state machine as a table. `packages/protocol/schema` is generated from it by `task generate`, and `task check` fails when the two disagree.
 
+`formal/tla` holds the TLA+ models of the ask lifecycle, event delivery and the webhook outbox. The ask model extends `AskTable.tla`, which is generated from the same table the code executes. `task models` runs TLC on each model, then reruns it with each seeded mistake from `<Model>.bugs.json` and requires that mistake to break the invariant it names. An invariant that no seeded mistake breaks is rejected.
+
 `packages/core` holds the pure logic. Its property tests (`task prop`) run on [hegel](https://hegel.dev), and `task mutants` reruns them against deliberately broken implementations: a property that no mutant can make fail is rejected.
