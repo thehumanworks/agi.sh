@@ -1,0 +1,11 @@
+{
+  "name": "agi-proof",
+  "plugins": [
+    {
+      "name": "agi-sh-demo",
+      "source": { "source": "local", "path": "./plugins/agi-sh-demo" },
+      "policy": { "installation": "AVAILABLE", "authentication": "ON_INSTALL" },
+      "category": "Productivity"
+    }
+  ]
+}
