@@ -5,7 +5,7 @@
   },
   "Pi": {
     "status": "documented",
-    "documentation": "https://github.com/sanity-labs/pi-mcp-events"
+    "documentation": "https://docs.pi.dev/latest/mcp"
   },
   "Codex": {
     "status": "documented",

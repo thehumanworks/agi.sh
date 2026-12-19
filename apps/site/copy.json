@@ -21,20 +21,19 @@
   },
   "connect": {
     "heading": "Connect an agent",
-    "intro": "These are setup notes for the private service, not a public sign-up. “Documented” means the client describes a way to receive events. It does not mean we’ve seen it work with agi.sh.",
+    "intro": "These steps are for the owner of the private service. “Documented” means the client describes how to connect. We haven’t verified the full round trip with any of these clients yet.",
     "clients": {
       "Claude Code": [
-        "Use a local interactive session on a paid plan with Claude Code 2.1.345 or later.",
+        "Use Claude Code 2.1.345 or later in a local interactive terminal. Sign in to a Pro, Max or Ultra account with a supported model.",
         "claude mcp add --transport http agi https://agi.thehuman.sh/mcp",
-        "CLAUDE_CODE_EXPERIMENTAL_MCP_EVENTS=1 claude",
-        "Open /mcp, sign in to agi and ask Claude to watch ask.resolved on releases. Keep the session open."
+        "CLAUDE_CODE_EXPERIMENTAL_MCP_EVENTS=1 CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=0 claude",
+        "Open /mcp and sign in to agi. In the first release, ask Claude to watch ask.resolved on releases. Approve the subscription and keep the session open."
       ],
       "Pi": [
-        "Install the community extension with Node.js 22.19 or later.",
-        "pi install npm:@sanity-labs/pi-mcp-events",
-        "Add the agi entry to servers in .pi/mcp-events.json.",
-        "\"agi\": { \"transport\": \"http\", \"url\": \"https://agi.thehuman.sh/mcp\" }",
-        "Run /reload and ask Pi to watch ask.resolved on releases. The extension’s sign-in with agi.sh still needs testing. Don’t paste a token into the file."
+        "Use Pi’s built-in MCP client. The separate events extension didn’t use that sign-in in our tests.",
+        "pi mcp add agi --url https://agi.thehuman.sh/mcp --oauth-client-registration dcr --exposure direct",
+        "pi mcp login agi",
+        "Complete sign-in in your browser. In the first release, ask Pi to use wait_for_response instead of watching for events. No token to paste."
       ],
       "Codex": [
         "This route needs a ChatGPT workspace that allows plugins and cloud tasks. The agi.sh plugin isn’t available yet.",
