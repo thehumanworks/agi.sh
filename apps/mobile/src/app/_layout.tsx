@@ -10,6 +10,11 @@ const tabs = [
     icon: { default: "square.on.square", selected: "square.fill.on.square.fill" },
   },
   { name: "backdrop", label: "Backdrop", icon: { default: "photo", selected: "photo.fill" } },
+  {
+    name: "account",
+    label: "Account",
+    icon: { default: "person.crop.circle", selected: "person.crop.circle.fill" },
+  },
 ] as const;
 
 export default function Layout() {
