@@ -174,7 +174,7 @@ importers:
         version: 7.1.2
       vitest:
         specifier: 5.1.2
-        version: 5.1.2(@types/node@24.19.5)(vite@8.4.4(@types/node@24.19.5))
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@24.19.5)(vite@8.4.4(@types/node@24.19.5)(terser@5.51.4))
 
   apps/mobile:
     dependencies:
@@ -234,6 +234,15 @@ importers:
       zod:
         specifier: 4.6.7
         version: 4.6.7
+
+  proofs/worker:
+    dependencies:
+      '@modelcontextprotocol/server':
+        specifier: 2.6.0
+        version: 2.6.0
+      jose:
+        specifier: 6.3.1
+        version: 6.3.1
 
 packages:
 
@@ -1004,6 +1013,14 @@ packages:
     cpu: [x64]
     os: [win32]
 
+  '@modelcontextprotocol/core@2.6.0':
+    resolution: {integrity: sha512-FQ6rdYfD52Nn+wQCUYi+QpHNvFfiBobEcWyUYsWCo4gbmwHoaDwaTTjRQccRW7d4MtfQgdG1JlNlkGh5OzR5bA==}
+    engines: {node: '>=20'}
+
+  '@modelcontextprotocol/server@2.6.0':
+    resolution: {integrity: sha512-pNAHpwuJ7EhB70XxG3EQOiRSe7/LMA70OaHzK38xnoUaSl/tVxTlqE2OR3fHDcwJsPyS6wNqLMlT4pvWiG7iFg==}
+    engines: {node: '>=20'}
+
   '@noxcturnal/noxcturnal-darwin-arm64@0.2.3':
     resolution: {integrity: sha512-dgsKMmPAQ4NNmQm008jPRRQ5TB4s6s4CpQSJi9G2s+0DutGZLkpTqsmJIKZXWFzFnxZidkVkHwtKlMF3awXU0w==}
     engines: {node: '>=18'}
@@ -1055,6 +1072,10 @@ packages:
     engines: {node: '>=18'}
     cpu: [x64]
     os: [win32]
+
+  '@opentelemetry/api@1.9.1':
+    resolution: {integrity: sha512-gLyJlPHPZYdAk1JENA9LeHejZe1Ti77/pTeFm/nMXmQH/HFZlcS/O2XJB+L8fkbrNSqhdtlvjBVjxwUYanNH5Q==}
+    engines: {node: '>=8.0.0'}
 
   '@oxc-project/types@0.154.0':
     resolution: {integrity: sha512-KYOUGQFlLWR+s4QMV2Q9ko38TZm7EdO87Qm7rvZLqk/webse/cDjtyxKhg/47l0byCbs/k46LT8qc4PKjAikzA==}
@@ -2271,6 +2292,9 @@ packages:
 
   jimp-compact@0.16.1:
     resolution: {integrity: sha512-dZ6Ra7u1G8c4Letq/B5EzAxj4tLFHL+cGtdpR+PVm4yzPDj+lCk+AbivWt1eOM+ikzkowtyV7qSqX6qr3t71Ww==}
+
+  jose@6.3.1:
+    resolution: {integrity: sha512-mk93iX+xGxYGLrE4ClUZQ7ejfBIr6BO8ZZJ0/sFHlMAA1lJJRkVTN1eOOf+OWHvX6d0yEAixxyPOE7P6oZhOEg==}
 
   js-tokens@4.0.0:
     resolution: {integrity: sha512-RdJUflcE3cUzKiMqQgsCu06FPu9UdIJO0beYbPhHN4k6apgJtifcoCtT9bcxOpYBtpD2kCM6Sbzg4CausW/PKQ==}
@@ -4186,6 +4210,16 @@ snapshots:
   '@koromix/koffi-win32-x64@3.5.0':
     optional: true
 
+  '@modelcontextprotocol/core@2.6.0':
+    dependencies:
+      zod: 4.6.7
+
+  '@modelcontextprotocol/server@2.6.0':
+    dependencies:
+      '@modelcontextprotocol/core': 2.6.0
+      '@opentelemetry/api': 1.9.1
+      zod: 4.6.7
+
   '@noxcturnal/noxcturnal-darwin-arm64@0.2.3':
     optional: true
 
@@ -4209,6 +4243,8 @@ snapshots:
 
   '@noxcturnal/noxcturnal-win32-x64-msvc@0.2.3':
     optional: true
+
+  '@opentelemetry/api@1.9.1': {}
 
   '@oxc-project/types@0.154.0': {}
 
@@ -4696,14 +4732,14 @@ snapshots:
   '@typescript/typescript-win32-x64@7.1.2':
     optional: true
 
-  '@vitest/mocker@5.1.2(vite@8.4.4(@types/node@24.19.5))':
+  '@vitest/mocker@5.1.2(vite@8.4.4(@types/node@24.19.5)(terser@5.51.4))':
     dependencies:
       '@jridgewell/trace-mapping': 0.3.31
       '@vitest/spy': 5.1.2
       estree-walker: 3.0.3
       magic-string: 1.5.1
     optionalDependencies:
-      vite: 8.4.4(@types/node@24.19.5)
+      vite: 8.4.4(@types/node@24.19.5)(terser@5.51.4)
 
   '@vitest/spy@5.1.2': {}
 
@@ -5353,6 +5389,8 @@ snapshots:
       supports-color: 8.1.1
 
   jimp-compact@0.16.1: {}
+
+  jose@6.3.1: {}
 
   js-tokens@4.0.0: {}
 
@@ -6214,7 +6252,7 @@ snapshots:
 
   vary@1.1.2: {}
 
-  vite@8.4.4(@types/node@24.19.5):
+  vite@8.4.4(@types/node@24.19.5)(terser@5.51.4):
     dependencies:
       lightningcss: 1.33.0
       picomatch: 4.0.7
@@ -6225,11 +6263,12 @@ snapshots:
       '@types/node': 24.19.5
       fsevents: 2.3.3
       napi-windows-process-start-time: 0.1.0
+      terser: 5.51.4
 
-  vitest@5.1.2(@types/node@24.19.5)(vite@8.4.4(@types/node@24.19.5)):
+  vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@24.19.5)(vite@8.4.4(@types/node@24.19.5)(terser@5.51.4)):
     dependencies:
       '@types/chai': 5.2.3
-      '@vitest/mocker': 5.1.2(vite@8.4.4(@types/node@24.19.5))
+      '@vitest/mocker': 5.1.2(vite@8.4.4(@types/node@24.19.5)(terser@5.51.4))
       chai: 6.3.0
       es-module-lexer: 2.3.2
       expect-type: 1.4.0
@@ -6240,9 +6279,10 @@ snapshots:
       tinybench: 6.2.5
       tinyexec: 1.5.1
       tinyglobby: 0.2.17
-      vite: 8.4.4(@types/node@24.19.5)
+      vite: 8.4.4(@types/node@24.19.5)(terser@5.51.4)
       why-is-node-running: 3.2.1
     optionalDependencies:
+      '@opentelemetry/api': 1.9.1
       '@types/node': 24.19.5
     transitivePeerDependencies:
       - msw

@@ -18,11 +18,20 @@ const idsIn = (text) => new Set(text.match(/\bPBT-\d+\b/g) ?? []);
 const reports = mkdtempSync(join(tmpdir(), "agi-mutants-"));
 process.on("exit", () => rmSync(reports, { recursive: true, force: true }));
 
-function runProperties(mutant) {
+function runProperties(mutant, property) {
   const reportFile = join(reports, `${mutant}.json`);
   const run = spawnSync(
     "pnpm",
-    ["exec", "vitest", "run", "prop.test", "--reporter=json", `--outputFile=${reportFile}`],
+    [
+      "exec",
+      "vitest",
+      "run",
+      "prop.test",
+      "-t",
+      `\\b${property}\\b`,
+      "--reporter=json",
+      `--outputFile=${reportFile}`,
+    ],
     {
       cwd: packageDir,
       env: { ...process.env, PBT_PROFILE: "ci", PBT_MUTANT: mutant },
@@ -41,7 +50,7 @@ let failed = false;
 const killed = new Set();
 
 for (const [name, { kills }] of Object.entries(MUTANTS)) {
-  const report = runProperties(name);
+  const report = runProperties(name, kills);
   const broken = report.testResults.filter((file) => file.assertionResults.length === 0);
   if (broken.length > 0) {
     console.error(
