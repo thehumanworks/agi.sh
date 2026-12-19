@@ -447,7 +447,7 @@ Phase P distinguishes client transport checks from signed-in harness runs. Only 
 | The MCP TypeScript SDK served `demo.tick` by poll and stream in workerd and resumed from a saved cursor after a client crash | [P3: signed local fixture and live Access challenge](proofs/P3.md). Signed-in deployment and webhook delivery not verified |
 | Claude Code 2.1.353 reached Access from a cold start and returned `open` after 600 seconds with progress. A silent four-minute call hit the default 60-second first-response timeout. | [P4: real CLI, scripted local model](proofs/P4.md). Paid interactive event wakes still unverified |
 | Pi 1.10.0 completed 600-second waits with progress. The events extension 0.2.1 woke locally but did not use the built-in OAuth login. | [P5: two clients and the wait fallback](proofs/P5.md). Live owner sign-in and event wakes still unverified |
-| Codex: events only for servers installed as a plugin, by signed webhook only, for tasks that run in the cloud. Open bug reports describe custom plugin subscriptions failing. | OpenAI documentation and Codex source |
+| Codex cloud events require a plugin and signed webhook delivery. The local plugin installed, but the documented draft differs from the SDK in discovery, callback errors and delivery IDs. | [X1: CLI handoff and receiver rehearsal](proofs/X1.md). No cloud task subscribed. Codex stays in release 1 |
 | hegel for TypeScript: Node 20.11 or later, stateful testing, in beta | hegel documentation |
 | Sending to Apple's push service works from a deployed Worker and fails in local development | Third-party reports only |
 | Liquid Glass views need iOS 26 | Expo documentation |

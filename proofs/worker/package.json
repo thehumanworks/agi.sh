@@ -17,6 +17,7 @@
   },
   "devDependencies": {
     "@modelcontextprotocol/client": "2.6.0",
+    "standardwebhooks": "1.4.2",
     "workerd": "1.20261217.1"
   }
 }
