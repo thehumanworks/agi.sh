@@ -5,14 +5,19 @@
   "main": "expo-router/entry",
   "scripts": {
     "start": "expo start",
+    "test": "node --test 'test/*.test.mjs'",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
+    "@agi/protocol": "workspace:*",
     "expo": "59.0.5",
+    "expo-auth-session": "59.0.1",
     "expo-constants": "59.0.1",
+    "expo-crypto": "59.0.0",
     "expo-glass-effect": "59.0.0",
     "expo-linking": "59.0.1",
     "expo-router": "59.0.5",
+    "expo-secure-store": "59.0.1",
     "expo-status-bar": "59.0.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",

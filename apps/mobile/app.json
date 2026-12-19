@@ -3,15 +3,21 @@
     "name": "agi.sh",
     "slug": "agi-sh",
     "owner": "not-human-labs",
+    "scheme": "sh.thehuman.agi",
     "version": "0.0.1",
     "platforms": ["ios"],
     "userInterfaceStyle": "automatic",
     "ios": {
       "bundleIdentifier": "sh.thehuman.agi",
+      "buildNumber": "2",
       "supportsTablet": false,
       "useCocoaPods": false
     },
-    "plugins": ["expo-router", "expo-status-bar"],
+    "plugins": [
+      "expo-router",
+      "expo-status-bar",
+      ["expo-secure-store", { "faceIDPermission": false }]
+    ],
     "extra": {
       "eas": { "projectId": "95c30f10-6e07-4ec1-a6e6-ca51fa0a6e42" }
     }
