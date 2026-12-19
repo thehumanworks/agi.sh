@@ -106,12 +106,15 @@ export function createAccess(device: Device) {
     return grant;
   }
 
-  async function whoami(grant: Grant | null) {
+  async function authorized(grant: Grant | null, url: string, init: FetchRequestInit) {
     if (!grant) return null;
     const refresh = () =>
       exchange(grant.clientId, { grant_type: "refresh_token", refresh_token: grant.refresh });
     const get = (current: Grant) =>
-      request(resource, { headers: { Authorization: `Bearer ${current.access}` } });
+      request(url, {
+        ...init,
+        headers: { ...init.headers, Authorization: `Bearer ${current.access}` },
+      });
     const expiring = device.now() + 15_000 >= grant.expiresAt;
     const current = expiring ? await refresh() : grant;
     if (!current) return null;
@@ -125,6 +128,12 @@ export function createAccess(device: Device) {
       await device.remove();
       return null;
     }
+    return response;
+  }
+
+  async function whoami(grant: Grant | null) {
+    const response = await authorized(grant, resource, {});
+    if (!response) return null;
     if (!response.ok) throw new Error("Could not verify identity");
     return required((await response.json()).email);
   }
@@ -194,6 +203,20 @@ export function createAccess(device: Device) {
   }
 
   return {
+    push: (token?: string) =>
+      serialize(async () =>
+        authorized(
+          await read(),
+          "https://agi.thehuman.sh/api/demo/push",
+          token === undefined
+            ? {}
+            : {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ token }),
+              },
+        ),
+      ),
     signIn: () => serialize(signIn),
     check: () => serialize(async () => whoami(await read())),
     signOut: () => serialize(signOut),
