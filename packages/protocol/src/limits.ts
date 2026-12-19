@@ -13,7 +13,6 @@ export const LIMITS = {
   askDeadlineSeconds: { min: 1, default: 24 * 60 * 60, max: 7 * 24 * 60 * 60 },
   postsPerMinutePerOwner: 60,
   retentionDays: 30,
-  /** The upper bound is provisional until the phase P measurements (spec 4.9). */
   waitSeconds: { min: 1, default: 50, max: 600 },
   listPageSize: { default: 50, max: 100 },
   idempotencyKey: { pattern: /^[A-Za-z0-9_.:-]{8,128}$/ },
