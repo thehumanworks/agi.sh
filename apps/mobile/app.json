@@ -15,6 +15,7 @@
     "plugins": [
       "expo-router",
       "expo-status-bar",
+      ["expo-notifications", { "mode": "development" }],
       ["expo-secure-store", { "faceIDPermission": false }]
     ],
     "extra": {
