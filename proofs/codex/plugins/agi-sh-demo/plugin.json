@@ -1,0 +1,6 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "agi-sh-demo",
+  "version": "0.0.1",
+  "description": "Monitor demo.tick on the private agi.sh proof server and call ping on receipt."
+}
