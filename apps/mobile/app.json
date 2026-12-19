@@ -2,6 +2,7 @@
   "expo": {
     "name": "agi.sh",
     "slug": "agi-sh",
+    "owner": "not-human-labs",
     "version": "0.0.1",
     "platforms": ["ios"],
     "userInterfaceStyle": "automatic",
