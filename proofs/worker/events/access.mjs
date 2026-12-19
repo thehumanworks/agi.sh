@@ -7,13 +7,14 @@ import { auth, extractWWWAuthenticateParams } from "@modelcontextprotocol/client
 
 const origin = "https://agi.thehuman.sh";
 const issuer = "https://nothumanlabs.cloudflareaccess.com";
-const serverUrl = new URL("/mcp", origin);
 
 function openBrowser(url) {
   return promisify(execFile)(process.platform === "darwin" ? "open" : "xdg-open", [url.href]);
 }
 
-export async function signIn(open = openBrowser) {
+export async function signIn(open = openBrowser, path = "/mcp") {
+  assert.ok(path === "/mcp" || path === "/mcp/demo");
+  const serverUrl = new URL(path, origin);
   const challenge = await fetch(serverUrl, { redirect: "error" });
   assert.equal(challenge.status, 401);
   const { resourceMetadataUrl } = extractWWWAuthenticateParams(challenge);
@@ -38,7 +39,7 @@ export async function signIn(open = openBrowser) {
   const provider = {
     redirectUrl,
     clientMetadata: {
-      client_name: "agi.sh events proof",
+      client_name: path === "/mcp" ? "agi.sh events proof" : "agi.sh iPhone demo",
       redirect_uris: [redirectUrl],
       token_endpoint_auth_method: "none",
     },

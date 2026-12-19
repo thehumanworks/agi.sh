@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "asks:check": "node check-asks.mjs",
+    "asks:check": "node check-asks.mjs && node check-send.mjs",
+    "asks:send": "node send-ask.mjs",
     "events:check": "node events/check.mjs",
     "events:fire": "node events/fire.mjs",
     "mutants": "vitest run events/ticks.prop.test.mjs -t inclusive",
