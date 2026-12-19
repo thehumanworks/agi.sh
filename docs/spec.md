@@ -444,7 +444,7 @@ Nothing about how the agent harnesses behave has been tested first-hand. Phase P
 | Your Zero Trust organisation `nothumanlabs` exists and already holds path-scoped Access applications and an MCP portal | Checked through the Cloudflare API |
 | Access managed OAuth can challenge `/mcp` and `/api` without protecting the homepage | [P2: live discovery and policy checks](proofs/P2.md). Native app redirects and refresh still need P8 |
 | MCP Events: official extension, specification final (SEP-3415), extension in beta, three delivery modes, needs protocol revision 2026-07-28 | Specification read in full |
-| The MCP TypeScript SDK serves events by poll, stream and webhook, with guidance for Cloudflare Workers | SDK documentation, not run |
+| The MCP TypeScript SDK served `demo.tick` by poll and stream in workerd and resumed from a saved cursor after a client crash | [P3: signed local fixture and live Access challenge](proofs/P3.md). Signed-in deployment and webhook delivery not verified |
 | Claude Code: events in public beta, needs v2.1.345 or later, `CLAUDE_CODE_EXPERIMENTAL_MCP_EVENTS=1`, an HTTP or stdio server it was given directly, a claude.ai sign-in on a paid plan, a local interactive session. Not available in `bypassPermissions` or `dontAsk` modes. A subscription ends on exit or `/clear`. | Claude Code documentation, not tried |
 | Pi: events through a community extension | Its repository, not examined in depth |
 | Codex: events only for servers installed as a plugin, by signed webhook only, for tasks that run in the cloud. Open bug reports describe custom plugin subscriptions failing. | OpenAI documentation and Codex source |
