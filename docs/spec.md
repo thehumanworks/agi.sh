@@ -251,7 +251,7 @@ The Worker signs a provider token with an Apple push key held as a Worker secret
 | Ask deadline | 24 hours by default, 7 days at most |
 | Posting rate | 60 messages a minute per owner |
 | Retention | 30 days |
-| Wait call | Holds 50 seconds by default and 600 at most. The upper bound is provisional until the phase P measurements |
+| Wait call | Holds 50 seconds by default and 600 at most. Send progress immediately and every 25 seconds when requested ([P4](proofs/P4.md)) |
 | List page | 50 messages by default, 100 at most |
 | Idempotency key | Matches `^[A-Za-z0-9_.:-]{8,128}$` |
 
@@ -436,7 +436,7 @@ Each model is written before the code it describes, states its checked size in i
 
 ## 6. What is known and what is not
 
-Nothing about how the agent harnesses behave has been tested first-hand. Phase P exists to change that before the build depends on it.
+Phase P distinguishes client transport checks from signed-in harness runs. Only the latter count towards the product page's support claims.
 
 | Fact | Basis |
 | --- | --- |
@@ -445,7 +445,7 @@ Nothing about how the agent harnesses behave has been tested first-hand. Phase P
 | Access managed OAuth can challenge `/mcp` and `/api` without protecting the homepage | [P2: live discovery and policy checks](proofs/P2.md). Native app redirects and refresh still need P8 |
 | MCP Events: official extension, specification final (SEP-3415), extension in beta, three delivery modes, needs protocol revision 2026-07-28 | Specification read in full |
 | The MCP TypeScript SDK served `demo.tick` by poll and stream in workerd and resumed from a saved cursor after a client crash | [P3: signed local fixture and live Access challenge](proofs/P3.md). Signed-in deployment and webhook delivery not verified |
-| Claude Code: events in public beta, needs v2.1.345 or later, `CLAUDE_CODE_EXPERIMENTAL_MCP_EVENTS=1`, an HTTP or stdio server it was given directly, a claude.ai sign-in on a paid plan, a local interactive session. Not available in `bypassPermissions` or `dontAsk` modes. A subscription ends on exit or `/clear`. | Claude Code documentation, not tried |
+| Claude Code 2.1.353 reached Access from a cold start and returned `open` after 600 seconds with progress. A silent four-minute call hit the default 60-second first-response timeout. | [P4: real CLI, scripted local model](proofs/P4.md). Paid interactive event wakes still unverified |
 | Pi: events through a community extension | Its repository, not examined in depth |
 | Codex: events only for servers installed as a plugin, by signed webhook only, for tasks that run in the cloud. Open bug reports describe custom plugin subscriptions failing. | OpenAI documentation and Codex source |
 | hegel for TypeScript: Node 20.11 or later, stateful testing, in beta | hegel documentation |

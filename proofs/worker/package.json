@@ -4,9 +4,11 @@
   "type": "module",
   "scripts": {
     "events:check": "node events/check.mjs",
+    "events:fire": "node events/fire.mjs",
     "mutants": "vitest run events/ticks.prop.test.mjs -t inclusive",
     "test": "node --test '*.test.mjs'",
-    "test:prop": "vitest run events/ticks.prop.test.mjs"
+    "test:prop": "vitest run events/ticks.prop.test.mjs",
+    "wait:serve": "node wait.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/server": "2.6.0",
