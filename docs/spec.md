@@ -442,7 +442,7 @@ Phase P distinguishes client transport checks from signed-in harness runs. Only 
 | --- | --- |
 | `agi.thehuman.sh` serves the proof Worker on a custom domain, with `workers.dev` and previews off | [P1: Cloudflare API and live HTTPS checks](proofs/P1.md) |
 | Your Zero Trust organisation `nothumanlabs` exists and already holds path-scoped Access applications and an MCP portal | Checked through the Cloudflare API |
-| Access managed OAuth can challenge `/mcp` and `/api` without protecting the homepage | [P2: live discovery and policy checks](proofs/P2.md). Native app redirects and refresh still need P8 |
+| Access managed OAuth challenges `/mcp` and `/api` without protecting the homepage and accepts the exact iPhone callback | [P2: live discovery and policy checks](proofs/P2.md), [P8: native registration and simulator renewal](proofs/P8.md). The live PIN, token exchange and renewal still need a signed-in run |
 | MCP Events: official extension, specification final (SEP-3415), extension in beta, three delivery modes, needs protocol revision 2026-07-28 | Specification read in full |
 | The MCP TypeScript SDK served `demo.tick` by poll and stream in workerd and resumed from a saved cursor after a client crash | [P3: signed local fixture and live Access challenge](proofs/P3.md). Signed-in deployment and webhook delivery not verified |
 | Claude Code 2.1.353 reached Access from a cold start and returned `open` after 600 seconds with progress. A silent four-minute call hit the default 60-second first-response timeout. | [P4: real CLI, scripted local model](proofs/P4.md). Paid interactive event wakes still unverified |
