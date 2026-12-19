@@ -51,7 +51,7 @@ Correct any of these and only the task order changes, not the design.
 - **Assumption 4. Sign-in uses Cloudflare Access managed OAuth** on the service itself: Access is the OAuth server, clients register dynamically, and the Worker receives a signed identity assertion. Its documentation says it accepts private URL schemes for native apps, so the iPhone app uses the same flow. If a proof in phase P fails, the fallback is our own OAuth server in the Worker (`@cloudflare/workers-oauth-provider`) with Access as its identity provider.
 - **Assumption 5. Agents act as you.** With one owner and no per-agent tokens, every signed-in client has the owner's rights. A message can carry a self-declared `from` label ("Claude Code, repo x") for display only.
 - **Assumption 6. Push goes straight from the Worker to Apple's push service**, not through Expo's push service, to keep the moving parts on Cloudflare.
-- **Assumption 7, confirmed. The IPA is built with Expo's build service** (internal distribution). The cloud machines this project is developed on run Linux and cannot build iOS apps.
+- **Assumption 7. Install a private IPA without the App Store.** [P6](proofs/P6.md) used the paired Mac and Xcode's automatic development signing. Expo internal distribution is also approved, but a cloud-built device IPA needs an ad hoc profile. The Linux development machines cannot build iOS apps.
 
 ## 3. Scope
 
@@ -313,7 +313,7 @@ Three of the things we depend on are in beta: MCP Events in Claude Code, Expo SD
 | `@hegeldev/hegel`, vitest, zod, TypeScript | `pnpm-lock.yaml` | hegel is beta, breaking changes possible |
 | `@modelcontextprotocol/server` | `pnpm-lock.yaml`, 2.6.0 in the P2 proof | The events extension is marked experimental. MCP protocol revision 2026-07-28 is required for events |
 | `wrangler`, `@cloudflare/vitest-pool-workers` | `pnpm-lock.yaml`, once S1 adds them | |
-| Expo SDK | `pnpm-lock.yaml`, once P6 adds it. 59 beta (React Native 0.89) when this was written | Move to the stable 59 release when it ships |
+| Expo SDK | `pnpm-lock.yaml`, 59.0.5 with React Native 0.89.1 | [P6: phone and simulator](proofs/P6.md). Move to the stable 59 release when it ships |
 
 ### 5.3 Rules the environment enforces
 
@@ -452,7 +452,7 @@ Nothing about how the agent harnesses behave has been tested first-hand. Phase P
 | Sending to Apple's push service works from a deployed Worker and fails in local development | Third-party reports only |
 | Liquid Glass views need iOS 26 | Expo documentation |
 | An ad hoc IPA installs only on devices registered before the build | Expo documentation |
-| Ad hoc install and push need a paid Apple Developer membership | My understanding, to be confirmed in P6 |
+| Ad hoc install and push need a paid Apple Developer membership | Owner confirmed membership. [P6](proofs/P6.md) tested development signing, not ad hoc distribution or push |
 
 ## 7. What I need from you
 
@@ -460,8 +460,8 @@ Nothing about how the agent harnesses behave has been tested first-hand. Phase P
 | --- | --- | --- | --- |
 | 1 | A paid Apple Developer Program membership | P6, P7, the app | You have it |
 | 2 | An Apple push key created under that membership | P7 | Needed at P7 |
-| 3 | Your iPhone Air on iOS 26, registered once through a link | P6 | Needed at P6 |
-| 4 | An Expo account for cloud builds | P6, M9 | Cloud builds agreed. The account is needed at P6. |
+| 3 | Your iPhone Air on iOS 27.3 | P6 | Matched the organisation's registered device and the development profile. Installed and launched |
+| 4 | An Expo account for cloud builds | P6, M9 | Transfer to `not-human-labs` verified. Included builds only |
 | 5 | The owner's email address for sign-in | P2 | Given. Kept out of this repository. |
 | 6 | Claude Code v2.1.345 or later on a paid plan, and Pi with `pi-mcp-events` | P4, P5, A2, A3 | Needed at P4 |
 | 7 | About ten minutes at each task marked **Needs you** | P, S12, M, A | As they come up |
