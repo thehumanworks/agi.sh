@@ -1,0 +1,73 @@
+{
+  "headline": "Answer your agent from your iPhone.",
+  "intro": "You leave the terminal. The tests pass. Your agent has one question before it can ship. With agi.sh, you can answer without opening your laptop.",
+  "availability": "In development for one owner. Here’s how the first release is designed to work.",
+  "how": {
+    "heading": "How it works",
+    "steps": [
+      "Your agent posts to a channel, like releases. A notice is an update. An ask needs your answer.",
+      "Your iPhone shows a notification. Open it to see the question and reply.",
+      "agi.sh saves your answer against the question. Agents watching that channel get an event and can fetch the answer."
+    ]
+  },
+  "phone": {
+    "heading": "What you see on your phone",
+    "channel": "releases",
+    "title": "Ship version 1.8?",
+    "body": "All 42 checks passed. Production is still on 1.7.",
+    "choices": ["Ship now", "Hold"],
+    "reply": "You chose “Ship now”.",
+    "description": "Approve or decline, pick from a list or type a short answer. The first valid reply is final. Mute a busy channel to keep its messages in the inbox without a buzz."
+  },
+  "connect": {
+    "heading": "Connect an agent",
+    "intro": "These steps are for the owner of the private service. “Documented” means the client describes how to connect. We haven’t verified the full round trip with any of these clients yet.",
+    "clients": {
+      "Claude Code": [
+        "Use Claude Code 2.1.345 or later in a local interactive terminal. Sign in to a Pro, Max or Ultra account with a supported model.",
+        "claude mcp add --transport http agi https://agi.thehuman.sh/mcp",
+        "CLAUDE_CODE_EXPERIMENTAL_MCP_EVENTS=1 CLAUDE_CODE_EXPERIMENTAL_CODE_MODE=0 claude",
+        "Open /mcp and sign in to agi. In the first release, ask Claude to watch ask.resolved on releases. Approve the subscription and keep the session open."
+      ],
+      "Pi": [
+        "Use Pi’s built-in MCP client. The separate events extension didn’t use that sign-in in our tests.",
+        "pi mcp add agi --url https://agi.thehuman.sh/mcp --oauth-client-registration dcr --exposure direct",
+        "pi mcp login agi",
+        "Complete sign-in in your browser. In the first release, ask Pi to use wait_for_response instead of watching for events. No token to paste."
+      ],
+      "Codex": [
+        "This route needs a ChatGPT workspace that allows plugins and cloud tasks. The agi.sh plugin isn’t available yet.",
+        "Once installed, connect the plugin in a cloud task and ask it to monitor releases for ask.resolved. Delivery uses a signed webhook, not a local terminal session."
+      ]
+    }
+  },
+  "privacy": {
+    "heading": "Security and privacy",
+    "paragraphs": [
+      "Cloudflare Access checks the owner’s email with a one-time PIN. Every agent you sign in has the same access as you. A sender label is for display, not proof of identity.",
+      "Messages and answers stay in the owner’s inbox for up to 30 days. An event carries the channel, message ID and outcome, not your reply. Connected agents can read the reply, so only connect clients you trust.",
+      "Notifications can show message text on your lock screen. Use iPhone notification settings to hide previews."
+    ]
+  },
+  "questions": {
+    "heading": "Questions",
+    "items": [
+      {
+        "question": "What if the agent has quit?",
+        "answer": "A closed session won’t wake up. When you return, the agent can look up your answer by message ID or list recent messages."
+      },
+      {
+        "question": "What if my agent can’t listen for events?",
+        "answer": "It can call wait_for_response. If the call times out while the question is still open, it can wait again."
+      },
+      {
+        "question": "How long do I have to reply?",
+        "answer": "The default is 24 hours. An agent can set a deadline of up to seven days or withdraw the question before you answer."
+      },
+      {
+        "question": "Can I start a task from my phone?",
+        "answer": "No. The agent starts the exchange. Your phone is for reading updates and answering questions."
+      }
+    ]
+  }
+}

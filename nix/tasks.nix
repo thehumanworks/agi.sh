@@ -128,6 +128,7 @@
       # Hidden directories are skipped unless named.
       ast-grep scan . .github
       node scripts/check-spec.mjs
+      node apps/site/check-claims.mjs
     '';
   };
 

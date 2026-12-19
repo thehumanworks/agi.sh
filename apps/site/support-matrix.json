@@ -1,0 +1,14 @@
+{
+  "Claude Code": {
+    "status": "documented",
+    "documentation": "https://code.claude.com/docs/en/mcp"
+  },
+  "Pi": {
+    "status": "documented",
+    "documentation": "https://docs.pi.dev/latest/mcp"
+  },
+  "Codex": {
+    "status": "documented",
+    "documentation": "https://developers.openai.com/plugins/build/mcp-events"
+  }
+}
