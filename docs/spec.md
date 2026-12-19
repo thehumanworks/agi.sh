@@ -449,7 +449,7 @@ Phase P distinguishes client transport checks from signed-in harness runs. Only 
 | Pi 1.10.0 completed 600-second waits with progress. The events extension 0.2.1 woke locally but did not use the built-in OAuth login. | [P5: two clients and the wait fallback](proofs/P5.md). Live owner sign-in and event wakes still unverified |
 | Codex: events only for servers installed as a plugin, by signed webhook only, for tasks that run in the cloud. Open bug reports describe custom plugin subscriptions failing. | OpenAI documentation and Codex source |
 | hegel for TypeScript: Node 20.11 or later, stateful testing, in beta | hegel documentation |
-| Sending to Apple's push service works from a deployed Worker and fails in local development | Third-party reports only |
+| The iPhone build has a development push entitlement. The Worker signed sandbox requests for a test receiver. | [P7: native builds, live route and simulated Apple responses](proofs/P7.md). Direct delivery to Apple and lock-screen timing are unverified |
 | Liquid Glass views need iOS 26 | Expo documentation |
 | An ad hoc IPA installs only on devices registered before the build | Expo documentation |
 | Ad hoc install and push need a paid Apple Developer membership | Owner confirmed membership. [P6](proofs/P6.md) tested development signing, not ad hoc distribution or push |
@@ -459,7 +459,7 @@ Phase P distinguishes client transport checks from signed-in harness runs. Only 
 | # | Need | For | Status |
 | --- | --- | --- | --- |
 | 1 | A paid Apple Developer Program membership | P6, P7, the app | You have it |
-| 2 | An Apple push key created under that membership | P7 | Needed at P7 |
+| 2 | An Apple push key created under that membership | P7 | A sandbox-capable key for `sh.thehuman.agi` is still needed |
 | 3 | Your iPhone Air on iOS 27.3 | P6 | Matched the organisation's registered device and the development profile. Installed and launched |
 | 4 | An Expo account for cloud builds | P6, M9 | Transfer to `not-human-labs` verified. Included builds only |
 | 5 | The owner's email address for sign-in | P2 | Given. Kept out of this repository. |
