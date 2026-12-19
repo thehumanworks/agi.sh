@@ -8,11 +8,11 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "expo": "59.0.4",
+    "expo": "59.0.5",
     "expo-constants": "59.0.1",
     "expo-glass-effect": "59.0.0",
     "expo-linking": "59.0.1",
-    "expo-router": "59.0.4",
+    "expo-router": "59.0.5",
     "expo-status-bar": "59.0.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",
