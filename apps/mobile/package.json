@@ -4,8 +4,10 @@
   "private": true,
   "main": "expo-router/entry",
   "scripts": {
+    "mutants": "vitest run access.prop.test.mjs -t 'missed deletion'",
     "start": "expo start",
     "test": "node --test 'test/*.test.mjs'",
+    "test:prop": "vitest run access.prop.test.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {

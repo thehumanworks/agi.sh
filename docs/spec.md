@@ -442,11 +442,11 @@ Phase P distinguishes client transport checks from signed-in harness runs. Only 
 | --- | --- |
 | `agi.thehuman.sh` serves the proof Worker on a custom domain, with `workers.dev` and previews off | [P1: Cloudflare API and live HTTPS checks](proofs/P1.md) |
 | Your Zero Trust organisation `nothumanlabs` exists and already holds path-scoped Access applications and an MCP portal | Checked through the Cloudflare API |
-| Access managed OAuth can challenge `/mcp` and `/api` without protecting the homepage | [P2: live discovery and policy checks](proofs/P2.md). Native app redirects and refresh still need P8 |
+| Access managed OAuth challenges `/mcp` and `/api` without protecting the homepage and accepts the exact iPhone callback | [P2: live discovery and policy checks](proofs/P2.md), [P8: native registration and simulator renewal](proofs/P8.md). The live PIN, token exchange and renewal still need a signed-in run |
 | MCP Events: official extension, specification final (SEP-3415), extension in beta, three delivery modes, needs protocol revision 2026-07-28 | Specification read in full |
 | The MCP TypeScript SDK served `demo.tick` by poll and stream in workerd and resumed from a saved cursor after a client crash | [P3: signed local fixture and live Access challenge](proofs/P3.md). Signed-in deployment and webhook delivery not verified |
 | Claude Code 2.1.353 reached Access from a cold start and returned `open` after 600 seconds with progress. A silent four-minute call hit the default 60-second first-response timeout. | [P4: real CLI, scripted local model](proofs/P4.md). Paid interactive event wakes still unverified |
-| Pi: events through a community extension | Its repository, not examined in depth |
+| Pi 1.10.0 completed 600-second waits with progress. The events extension 0.2.1 woke locally but did not use the built-in OAuth login. | [P5: two clients and the wait fallback](proofs/P5.md). Live owner sign-in and event wakes still unverified |
 | Codex: events only for servers installed as a plugin, by signed webhook only, for tasks that run in the cloud. Open bug reports describe custom plugin subscriptions failing. | OpenAI documentation and Codex source |
 | hegel for TypeScript: Node 20.11 or later, stateful testing, in beta | hegel documentation |
 | Sending to Apple's push service works from a deployed Worker and fails in local development | Third-party reports only |
@@ -939,6 +939,7 @@ Answered on 18 December 2026:
 - MCP Events specification: https://github.com/modelcontextprotocol/ext-events
 - MCP TypeScript SDK, events: https://ts.sdk.modelcontextprotocol.io/v2/servers/events.html
 - Claude Code, MCP events: https://code.claude.com/docs/en/mcp
+- Pi, built-in MCP client: https://docs.pi.dev/latest/mcp
 - Pi events extension: https://github.com/sanity-labs/pi-mcp-events
 - OpenAI, MCP Events for plugins: https://developers.openai.com/plugins/build/mcp-events
 - Cloudflare Access managed OAuth: https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/managed-oauth/
