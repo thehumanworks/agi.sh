@@ -9,13 +9,14 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "bundleIdentifier": "sh.thehuman.agi",
-      "buildNumber": "2",
+      "buildNumber": "3",
       "supportsTablet": false,
       "useCocoaPods": false
     },
     "plugins": [
       "expo-router",
       "expo-status-bar",
+      ["expo-notifications", { "mode": "development" }],
       ["expo-secure-store", { "faceIDPermission": false }]
     ],
     "extra": {

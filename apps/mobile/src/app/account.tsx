@@ -1,10 +1,12 @@
+import * as Notifications from "expo-notifications";
 import { Color } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Landscape } from "@/components/landscape";
 import { access } from "@/phone";
+import { testPush } from "@/push";
 
-type Action = "signIn" | "check" | "signOut";
+type Action = "signIn" | "check" | "signOut" | "push";
 
 export default function Account() {
   const [email, setEmail] = useState<string | null>(null);
@@ -34,7 +36,11 @@ export default function Account() {
     setBusy(action);
     setNotice("");
     try {
-      if (action === "signOut") {
+      if (action === "push") {
+        const message = await testPush(Notifications, access.push);
+        if (!message) setEmail(null);
+        setNotice(message ?? "Your session ended. Sign in again.");
+      } else if (action === "signOut") {
         const { unauthorized, revoked } = await access.signOut();
         setEmail(null);
         setNotice(
@@ -53,7 +59,9 @@ export default function Account() {
       setNotice(
         action === "signOut"
           ? "Couldn’t remove the session from this iPhone. Try again."
-          : "Couldn’t verify your account. Check your connection and try again.",
+          : action === "push"
+            ? "Couldn’t schedule the test alert. Check your connection and try again."
+            : "Couldn’t verify your account. Check your connection and try again.",
       );
     } finally {
       setBusy(null);
@@ -82,7 +90,7 @@ export default function Account() {
           onPress={() => run(email ? "check" : "signIn")}
           style={({ pressed }) => [styles.primary, pressed && { opacity: 0.7 }]}
         >
-          {busy && busy !== "signOut" ? (
+          {busy === "signIn" || busy === "check" ? (
             <ActivityIndicator
               accessibilityLabel="Checking account"
               color={Color.ios.systemBackground}
@@ -95,11 +103,11 @@ export default function Account() {
           <Pressable
             accessibilityRole="button"
             disabled={!!busy}
-            onPress={() => run("signOut")}
-            style={styles.secondary}
+            onPress={() => run("push")}
+            style={styles.alertButton}
           >
-            <Text style={{ color: Color.ios.systemRed, fontSize: 17 }}>
-              {busy === "signOut" ? "Signing out…" : "Sign out"}
+            <Text style={{ color: Color.ios.label, fontSize: 17, fontWeight: "600" }}>
+              {busy === "push" ? "Preparing alert…" : "Send a test alert"}
             </Text>
           </Pressable>
         )}
@@ -107,6 +115,18 @@ export default function Account() {
           <Text accessibilityRole="alert" style={styles.body}>
             {notice}
           </Text>
+        )}
+        {email && (
+          <Pressable
+            accessibilityRole="button"
+            disabled={!!busy}
+            onPress={() => run("signOut")}
+            style={styles.secondary}
+          >
+            <Text style={{ color: Color.ios.systemRed, fontSize: 17 }}>
+              {busy === "signOut" ? "Signing out…" : "Sign out"}
+            </Text>
+          </Pressable>
         )}
       </View>
     </ScrollView>
@@ -129,5 +149,13 @@ const styles = StyleSheet.create({
     backgroundColor: Color.ios.label,
   },
   label: { color: Color.ios.systemBackground, fontSize: 17, fontWeight: "600" },
+  alertButton: {
+    minHeight: 54,
+    padding: 14,
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: Color.ios.secondarySystemBackground,
+    borderRadius: 32,
+  },
   secondary: { minHeight: 48, alignItems: "center", justifyContent: "center" },
 });

@@ -3,11 +3,13 @@ import { EventsExtension } from "@modelcontextprotocol/server/ext/events";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import { z } from "zod";
 import { createDemoAsks, isAskPath } from "./asks.mjs";
+import { createPush } from "./push.mjs";
 import { TickLog } from "./ticks.mjs";
 
 const issuer = "https://nothumanlabs.cloudflareaccess.com";
 const keys = createRemoteJWKSet(new URL("/cdn-cgi/access/certs", issuer));
 const whoami = "https://agi.thehuman.sh/api/whoami";
+const push = createPush();
 
 async function owner(request, env) {
   const assertion = request.headers.get("Cf-Access-Jwt-Assertion");
@@ -71,7 +73,7 @@ export class Demo {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const { pathname } = new URL(request.url);
     if (pathname === "/healthz") {
       return new Response(env.COMMIT, { headers: { "Cache-Control": "no-store" } });
@@ -91,6 +93,7 @@ export default {
     if (/^\/(mcp|api)(\/|$)/.test(pathname)) {
       const subject = await owner(request, env);
       if (!subject) return new Response("Unauthorized", { status: 401 });
+      if (pathname === "/api/demo/push") return push(request, env, ctx);
       if (pathname === "/api/whoami" && request.method === "GET") {
         return Response.json(
           { email: env.OWNER_EMAIL },

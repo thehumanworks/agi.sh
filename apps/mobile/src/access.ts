@@ -223,6 +223,20 @@ export function createAccess(device: Device) {
             : {},
         );
       }),
+    push: (token?: string) =>
+      serialize(async () =>
+        authorized(
+          await read(),
+          "https://agi.thehuman.sh/api/demo/push",
+          token === undefined
+            ? {}
+            : {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ token }),
+              },
+        ),
+      ),
     signIn: () => serialize(signIn),
     check: () => serialize(async () => whoami(await read())),
     signOut: () => serialize(signOut),

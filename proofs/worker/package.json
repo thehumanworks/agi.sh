@@ -7,9 +7,9 @@
     "asks:send": "node send-ask.mjs",
     "events:check": "node events/check.mjs",
     "events:fire": "node events/fire.mjs",
-    "mutants": "vitest run events/ticks.prop.test.mjs -t inclusive",
+    "mutants": "vitest run prop.test.mjs -t 'inclusive|stale provider'",
     "test": "node --test '*.test.mjs'",
-    "test:prop": "vitest run events/ticks.prop.test.mjs",
+    "test:prop": "vitest run prop.test.mjs",
     "wait:serve": "node wait.mjs"
   },
   "dependencies": {
