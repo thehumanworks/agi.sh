@@ -69,6 +69,12 @@ export default {
     if (pathname === "/healthz") {
       return new Response(env.COMMIT, { headers: { "Cache-Control": "no-store" } });
     }
+    if (request.method === "GET" && pathname === "/.well-known/oauth-protected-resource/mcp") {
+      return Response.json({
+        resource: "https://agi.thehuman.sh/mcp",
+        authorization_servers: [issuer],
+      });
+    }
     if (pathname === "/") return new Response("Hello from agi.sh");
     if (/^\/(mcp|api)(\/|$)/.test(pathname)) {
       const subject = await owner(request, env);

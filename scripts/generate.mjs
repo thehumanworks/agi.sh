@@ -66,7 +66,7 @@ const limitsTable = [
   ["Retention", `${count(LIMITS.retentionDays)} days`],
   [
     "Wait call",
-    `Holds ${LIMITS.waitSeconds.default} seconds by default and ${count(LIMITS.waitSeconds.max)} at most. The upper bound is provisional until the phase P measurements`,
+    `Holds ${LIMITS.waitSeconds.default} seconds by default and ${count(LIMITS.waitSeconds.max)} at most. Send progress immediately and every 25 seconds when requested ([P4](proofs/P4.md))`,
   ],
   [
     "List page",

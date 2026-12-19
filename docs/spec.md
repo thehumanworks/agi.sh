@@ -251,7 +251,7 @@ The Worker signs a provider token with an Apple push key held as a Worker secret
 | Ask deadline | 24 hours by default, 7 days at most |
 | Posting rate | 60 messages a minute per owner |
 | Retention | 30 days |
-| Wait call | Holds 50 seconds by default and 600 at most. The upper bound is provisional until the phase P measurements |
+| Wait call | Holds 50 seconds by default and 600 at most. Send progress immediately and every 25 seconds when requested ([P4](proofs/P4.md)) |
 | List page | 50 messages by default, 100 at most |
 | Idempotency key | Matches `^[A-Za-z0-9_.:-]{8,128}$` |
 
