@@ -47,6 +47,15 @@
     '';
   };
 
+  proof-worker = self: {
+    description = "Bundle the proof Worker for upload";
+    text = ''
+      ensure_deps
+      ${lib.getExe pkgs.esbuild} proofs/worker/worker.mjs --bundle --format=esm \
+        --conditions=workerd,worker --minify --outfile=proofs/worker/dist/worker.mjs
+    '';
+  };
+
   prop = self: {
     description = "Run the property tests (hegel). PBT_PROFILE picks dev, ci or nightly";
     text = ''
