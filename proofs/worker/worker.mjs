@@ -2,6 +2,7 @@ import { createMcpHandler, McpServer } from "@modelcontextprotocol/server";
 import { EventsExtension } from "@modelcontextprotocol/server/ext/events";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import { z } from "zod";
+import { createDemoAsks, isAskPath } from "./asks.mjs";
 import { TickLog } from "./ticks.mjs";
 
 const issuer = "https://nothumanlabs.cloudflareaccess.com";
@@ -50,12 +51,18 @@ function mcp(email, ticks) {
 
 export class Demo {
   constructor(state, env) {
+    this.state = state;
     this.ticks = new TickLog(state.storage.sql);
     this.handler = mcp(env.OWNER_EMAIL, this.ticks);
   }
 
   fetch(request) {
-    if (new URL(request.url).pathname === "/api/demo/fire" && request.method === "POST") {
+    const { pathname } = new URL(request.url);
+    if (isAskPath(pathname)) {
+      this.asks ??= createDemoAsks(this.state);
+      return this.asks(request, pathname);
+    }
+    if (pathname === "/api/demo/fire" && request.method === "POST") {
       const id = this.ticks.fire(new Date().toISOString());
       return Response.json({ id }, { status: 201, headers: { "Cache-Control": "no-store" } });
     }
@@ -69,9 +76,14 @@ export default {
     if (pathname === "/healthz") {
       return new Response(env.COMMIT, { headers: { "Cache-Control": "no-store" } });
     }
-    if (request.method === "GET" && pathname === "/.well-known/oauth-protected-resource/mcp") {
+    if (
+      request.method === "GET" &&
+      /^\/\.well-known\/oauth-protected-resource\/mcp(?:\/demo)?$/.test(pathname)
+    ) {
       return Response.json({
-        resource: "https://agi.thehuman.sh/mcp",
+        resource: pathname.endsWith("/demo")
+          ? "https://agi.thehuman.sh/mcp/demo"
+          : "https://agi.thehuman.sh/mcp",
         authorization_servers: [issuer],
       });
     }
@@ -89,7 +101,11 @@ export default {
       if (pathname === "/mcp" && method !== "events/poll" && method !== "events/stream") {
         return mcp(env.OWNER_EMAIL).fetch(request);
       }
-      if (pathname === "/mcp" || (pathname === "/api/demo/fire" && request.method === "POST")) {
+      if (
+        pathname === "/mcp" ||
+        isAskPath(pathname) ||
+        (pathname === "/api/demo/fire" && request.method === "POST")
+      ) {
         return env.DEMO.getByName(subject).fetch(request);
       }
     }

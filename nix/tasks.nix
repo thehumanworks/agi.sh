@@ -39,6 +39,7 @@
       pnpm -r --if-present run test
       ${self.proof-worker}/bin/agi-proof-worker
       pnpm -F proofs events:check --local
+      pnpm -F proofs asks:check
     '';
   };
 
