@@ -533,6 +533,8 @@ P, C and W can run side by side once F is in. S and M wait for the proof review 
 
 Throwaway code in `proofs/`. Each task ends with a short write-up in `docs/proofs/` holding the evidence. A failed proof is a valid result: it is recorded and the fallback in section 2 is taken.
 
+**Temporary verification change, 19 December 2026.** The owner has deferred hands-on testing. For now, a proof can unblock the next proof using the strongest automated checks available. Keep the original Verify lines below as the live checklist. In each write-up, distinguish what ran against the real service, what used a fixture or simulator and what still needs a person, signing credentials or a device. Deferred checks are not passes or evidence of client support. CI, owner approval of P9 and release acceptance still apply.
+
 **P1. Hostname and a hello Worker**
 - Depends on: F1
 - Do: a Worker on the custom domain `agi.thehuman.sh`, `workers.dev` and preview URLs off, `/healthz` returning the commit.
