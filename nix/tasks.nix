@@ -37,6 +37,8 @@
       ensure_deps
       node --test scripts/sync-secrets.test.mjs
       pnpm -r --if-present run test
+      ${self.proof-worker}/bin/agi-proof-worker
+      pnpm -F proofs events:check --local
     '';
   };
 

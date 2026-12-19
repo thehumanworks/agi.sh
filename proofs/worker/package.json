@@ -3,10 +3,18 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test"
+    "events:check": "node events/check.mjs",
+    "mutants": "vitest run events/ticks.prop.test.mjs -t inclusive",
+    "test": "node --test '*.test.mjs'",
+    "test:prop": "vitest run events/ticks.prop.test.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/server": "2.6.0",
-    "jose": "6.3.1"
+    "jose": "6.3.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "2.6.0",
+    "workerd": "1.20261217.1"
   }
 }

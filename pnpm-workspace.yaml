@@ -7,7 +7,14 @@ packages:
 # through koffi, which picks its prebuilt native library at install time.
 allowBuilds:
   koffi: true
+  workerd: true
 minimumReleaseAgeExclude:
+  - '@cloudflare/workerd-darwin-64@1.20261217.1'
+  - '@cloudflare/workerd-darwin-arm64@1.20261217.1'
+  - '@cloudflare/workerd-linux-64@1.20261217.1'
+  - '@cloudflare/workerd-linux-arm64@1.20261217.1'
+  - '@cloudflare/workerd-windows-64@1.20261217.1'
+  - workerd@1.20261217.1
   - '@typescript/typescript-aix-ppc64@7.1.2'
   - '@typescript/typescript-android-arm64@7.1.2'
   - '@typescript/typescript-darwin-arm64@7.1.2'
